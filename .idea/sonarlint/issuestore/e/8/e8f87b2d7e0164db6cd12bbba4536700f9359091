@@ -1,0 +1,14 @@
+
+P
+java:S11412"5Extract this nested try block into a separate method.(°ª¢¸˘ˇˇˇˇ
+@	java:S106"+Replace this use of System.out by a logger.(ÌÇ◊≥
+E	java:S106"+Replace this use of System.out by a logger.(√„⁄¡¯ˇˇˇˇ
+@	java:S106 "+Replace this use of System.out by a logger.(í«ßÏ
+E	java:S106-"+Replace this use of System.out by a logger.(∆õùÕ˙ˇˇˇˇ
+@	java:S106."+Replace this use of System.out by a logger.(—…îâ
+E	java:S106/"+Replace this use of System.out by a logger.(íæ±˙˙ˇˇˇˇ
+E	java:S1064"+Replace this use of System.out by a logger.(ªèﬂ©˙ˇˇˇˇ
+@	java:S1066"+Replace this use of System.err by a logger.(Ô¨¡ü
+E	java:S106:"+Replace this use of System.err by a logger.(Ô˘ØØ˚ˇˇˇˇ
+@	java:S106>"+Replace this use of System.err by a logger.(ä ÷®
+@	java:S106?"+Replace this use of System.err by a logger.(Œ„≠√

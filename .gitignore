@@ -3,6 +3,14 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Secrets / local config ###
+config.properties
+.env
+*.credentials
+
+### Generated reports ###
+error_logs_*.txt
+
 ### IntelliJ IDEA ###
 .idea/modules.xml
 .idea/jarRepositories.xml

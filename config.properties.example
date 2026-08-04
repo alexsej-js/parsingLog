@@ -1,0 +1,21 @@
+# Copy this file to config.properties and fill in credentials.
+# config.properties is gitignored.
+
+hac.username=
+hac.password=
+
+# Optional default stand code (skip prompt). Example: 1.0
+# stand.code=
+
+# Stand catalog: code → base URL (HAC path is appended automatically)
+stand.1.0=https://u5w-s-hybris1.komus.net:9002
+stand.1.1=https://u5w-s-hybris2.komus.net:9002
+
+tail.lines=50000
+log.date=
+
+http.connect.timeout.seconds=15
+http.read.timeout.seconds=120
+http.write.timeout.seconds=30
+
+open.report=true
