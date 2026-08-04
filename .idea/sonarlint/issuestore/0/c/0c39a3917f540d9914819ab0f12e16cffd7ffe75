@@ -1,0 +1,24 @@
+
+J
+java:S1066d"/Merge this if statement with the enclosing one.(¬ìÀîûÿÿÿÿ
+h
+java:S3776#"RRefactor this method to reduce its Cognitive Complexity from 35 to the 15 allowed.(Çµí‘
+E	java:S106*"+Replace this use of System.out by a logger.(ÛÌÒ¥ûÿÿÿÿ
+E	java:S106."+Replace this use of System.out by a logger.(Ü­Ààüÿÿÿÿ
+@	java:S106/"+Replace this use of System.out by a logger.(‚Œœ
+@	java:S1069"+Replace this use of System.out by a logger.(û—÷Œ
+o
+java:S5850Q"TGroup parts of the regex together to make the intended operator precedence explicit.(Ëá¬ûıÿÿÿÿ
+l
+java:S3457{"Q%n should be used in place of \n to produce the platform-specific line separator.(î˜ıÂşÿÿÿÿ
+l
+java:S3457~"Q%n should be used in place of \n to produce the platform-specific line separator.(›¤ÉÏúÿÿÿÿ
+A	java:S106‰"+Replace this use of System.out by a logger.(ûì¢
+F	java:S106"+Replace this use of System.out by a logger.(‚©Ğ“ùÿÿÿÿ
+F	java:S106”"+Replace this use of System.out by a logger.(°°Âıøÿÿÿÿ
+@	java:S106–"+Replace this use of System.out by a logger.(à°T
+F	java:S106š"+Replace this use of System.err by a logger.(£Ñ‚Æúÿÿÿÿ
+@	java:S106º"+Replace this use of System.err by a logger.(üö»t
+F	java:S106»"+Replace this use of System.err by a logger.(òşŠøÿÿÿÿ
+Ü
+java:S6541#"ÅA "Brain Method" was detected. Refactor it to reduce at least one of the following metrics: LOC from 93 to 64, Complexity from 18 to 14, Nesting Level from 5 to 2, Number of Variables from 25 to 6.(Çµí‘
