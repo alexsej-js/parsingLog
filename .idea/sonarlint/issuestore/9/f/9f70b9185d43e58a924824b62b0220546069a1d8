@@ -1,0 +1,30 @@
+
+p
+java:S2293î"YReplace the type specification in this constructor call with the diamond operator ("<>").(«üÎŒ
+g
+java:S1192·"KDefine a constant instead of duplicating this literal "stand.code" 3 times.(Ôİç¤şÿÿÿÿ
+t	java:S135ï"YReduce the total number of break and continue statements in this loop to use at most one.(ÕÈñúÿÿÿÿ
+n	java:S127ÿ"XRefactor the code in order to not assign to this loop counter from within the loop body.(ë Ä£
+A	java:S106­"+Replace this use of System.out by a logger.(áŞé£
+F	java:S106®"+Replace this use of System.out by a logger.(ªÓ¼áşÿÿÿÿ
+F	java:S106¯"+Replace this use of System.out by a logger.(ëÒ»ïüÿÿÿÿ
+F	java:S106°"+Replace this use of System.out by a logger.(ö‹µüÿÿÿÿ
+F	java:S106±"+Replace this use of System.out by a logger.(ªÓ¼áşÿÿÿÿ
+F	java:S106²"+Replace this use of System.out by a logger.(Ïå“Àûÿÿÿÿ
+F	java:S106³"+Replace this use of System.out by a logger.(ïÖûÿÿÿÿ
+F	java:S106´"+Replace this use of System.out by a logger.(é÷Üäüÿÿÿÿ
+A	java:S106µ"+Replace this use of System.out by a logger.(Ë‚´æ
+F	java:S106¶"+Replace this use of System.out by a logger.(š©åüÿÿÿÿ
+F	java:S106·"+Replace this use of System.out by a logger.(íòŒÉøÿÿÿÿ
+F	java:S106¸"+Replace this use of System.out by a logger.(Û®Ïüÿÿÿÿ
+F	java:S106¹"+Replace this use of System.out by a logger.(½õ˜¦şÿÿÿÿ
+F	java:S106º"+Replace this use of System.out by a logger.(òæ®Éûÿÿÿÿ
+F	java:S106»"+Replace this use of System.out by a logger.(¡º¸¸üÿÿÿÿ
+A	java:S106¼"+Replace this use of System.out by a logger.(©Êÿ
+F	java:S106½"+Replace this use of System.out by a logger.(œêƒàüÿÿÿÿ
+F	java:S106¾"+Replace this use of System.out by a logger.(ªÓ¼áşÿÿÿÿ
+F	java:S106¿"+Replace this use of System.out by a logger.(Ğ¹Ø‘üÿÿÿÿ
+A	java:S106À"+Replace this use of System.out by a logger.(¹à£
+A	java:S106Á"+Replace this use of System.out by a logger.(³îÎŒ
+F	java:S106Â"+Replace this use of System.out by a logger.(ªÓ¼áşÿÿÿÿ
+F	java:S106Ã"+Replace this use of System.out by a logger.(ˆ¹éÆùÿÿÿÿ

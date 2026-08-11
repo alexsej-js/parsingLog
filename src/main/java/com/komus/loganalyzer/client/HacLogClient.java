@@ -13,7 +13,12 @@ import okhttp3.Response;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
 import java.util.concurrent.TimeUnit;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 
 /**
  * Fetches tomcat console log tail via HAC Groovy scripting endpoint.
@@ -37,12 +42,41 @@ public final class HacLogClient {
     }
 
     private static OkHttpClient buildClient(AppConfig config) {
-        return new OkHttpClient.Builder()
+        OkHttpClient.Builder builder = new OkHttpClient.Builder()
                 .followRedirects(true)
                 .connectTimeout(config.getConnectTimeoutSeconds(), TimeUnit.SECONDS)
                 .readTimeout(config.getReadTimeoutSeconds(), TimeUnit.SECONDS)
-                .writeTimeout(config.getWriteTimeoutSeconds(), TimeUnit.SECONDS)
-                .build();
+                .writeTimeout(config.getWriteTimeoutSeconds(), TimeUnit.SECONDS);
+
+        if (config.isInsecureSsl()) {
+            applyInsecureSsl(builder);
+        }
+        return builder.build();
+    }
+
+    private static void applyInsecureSsl(OkHttpClient.Builder builder) {
+        try {
+            X509TrustManager trustAll = new X509TrustManager() {
+                @Override
+                public void checkClientTrusted(X509Certificate[] chain, String authType) {
+                }
+
+                @Override
+                public void checkServerTrusted(X509Certificate[] chain, String authType) {
+                }
+
+                @Override
+                public X509Certificate[] getAcceptedIssuers() {
+                    return new X509Certificate[0];
+                }
+            };
+            SSLContext sslContext = SSLContext.getInstance("TLS");
+            sslContext.init(null, new TrustManager[]{trustAll}, new SecureRandom());
+            builder.sslSocketFactory(sslContext.getSocketFactory(), trustAll);
+            builder.hostnameVerifier((hostname, session) -> true);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to configure insecure SSL", e);
+        }
     }
 
     /**

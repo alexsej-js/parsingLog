@@ -2,6 +2,8 @@ package com.komus.loganalyzer.output;
 
 import com.komus.loganalyzer.model.ErrorGroup;
 import com.komus.loganalyzer.model.LogEntry;
+import com.komus.loganalyzer.model.OrderCartKind;
+import com.komus.loganalyzer.model.OrderCartLogEntry;
 
 import java.awt.Desktop;
 import java.io.IOException;
@@ -10,8 +12,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Builds and persists the error report; optionally opens it in the system editor.
@@ -20,29 +27,187 @@ public final class ErrorReportWriter {
 
     private static final DateTimeFormatter FILE_TS = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
 
-    public Path write(Path outputDir, String logDate, int tailLines, List<ErrorGroup> groups) throws IOException {
+    public Path write(Path outputDir,
+                      String standCode,
+                      String hacUrl,
+                      String logDate,
+                      int tailLines,
+                      List<OrderCartLogEntry> orderCartLogs,
+                      List<ErrorGroup> groups) throws IOException {
         Files.createDirectories(outputDir);
 
         String fileName = "error_logs_" + LocalDateTime.now().format(FILE_TS) + ".txt";
         Path filePath = outputDir.resolve(fileName).toAbsolutePath().normalize();
 
-        String content = buildReport(logDate, tailLines, groups);
+        String content = buildReport(standCode, hacUrl, logDate, tailLines, orderCartLogs, groups);
         Files.write(filePath, content.getBytes(StandardCharsets.UTF_8));
         return filePath;
     }
 
-    public String buildReport(String logDate, int tailLines, List<ErrorGroup> groups) {
+    public String buildReport(String standCode,
+                              String hacUrl,
+                              String logDate,
+                              int tailLines,
+                              List<OrderCartLogEntry> orderCartLogs,
+                              List<ErrorGroup> groups) {
         StringBuilder result = new StringBuilder();
-        result.append("=== Hybris error report ===\n");
-        result.append("log.date=").append(logDate)
-                .append("  tail.lines=").append(tailLines)
-                .append("  unique.errors=").append(groups == null ? 0 : groups.size())
+        appendHeader(result, standCode, hacUrl, logDate, tailLines);
+        appendOrderCartSection(result, orderCartLogs);
+        appendErrorSection(result, groups);
+        return result.toString();
+    }
+
+    private void appendHeader(StringBuilder result,
+                              String standCode,
+                              String hacUrl,
+                              String logDate,
+                              int tailLines) {
+        result.append("=== Отчёт по логам Hybris ===\n");
+        if (standCode != null && !standCode.trim().isEmpty()) {
+            result.append("Стенд: ").append(standCode.trim());
+            if (hacUrl != null && !hacUrl.trim().isEmpty()) {
+                result.append(" (").append(hacUrl.trim()).append(')');
+            }
+            result.append('\n');
+        } else if (hacUrl != null && !hacUrl.trim().isEmpty()) {
+            result.append("HAC: ").append(hacUrl.trim()).append('\n');
+        }
+        result.append("Дата лога: ").append(logDate)
+                .append("  |  строк (tail): ").append(tailLines)
                 .append('\n');
-        result.append("Order: newest → oldest; stack-trace lines removed; duplicates collapsed.\n\n");
+        result.append(separatorLine()).append("\n\n");
+    }
+
+    private void appendOrderCartSection(StringBuilder result, List<OrderCartLogEntry> orderCartLogs) {
+        result.append("=== ЗАКАЗЫ И КОРЗИНЫ ===\n");
+        result.append("Все строки лога, связанные с заказами и корзинами (свежие → старые).\n");
+
+        if (orderCartLogs == null || orderCartLogs.isEmpty()) {
+            result.append("Записей не найдено.\n\n");
+            result.append(separatorLine()).append("\n\n");
+            return;
+        }
+
+        Set<String> uniqueIds = new LinkedHashSet<String>();
+        for (OrderCartLogEntry oce : orderCartLogs) {
+            uniqueIds.addAll(oce.getIds());
+        }
+
+        result.append("Всего строк: ").append(orderCartLogs.size());
+        result.append("  |  уникальных ID: ").append(uniqueIds.size()).append('\n');
+
+        Map<String, List<OrderCartLogEntry>> byId = new LinkedHashMap<String, List<OrderCartLogEntry>>();
+        List<OrderCartLogEntry> withoutId = new ArrayList<OrderCartLogEntry>();
+
+        for (OrderCartLogEntry oce : orderCartLogs) {
+            String primaryId = oce.getPrimaryId();
+            if (primaryId == null) {
+                withoutId.add(oce);
+                continue;
+            }
+            List<OrderCartLogEntry> bucket = byId.get(primaryId);
+            if (bucket == null) {
+                bucket = new ArrayList<OrderCartLogEntry>();
+                byId.put(primaryId, bucket);
+            }
+            bucket.add(oce);
+        }
+
+        for (Map.Entry<String, List<OrderCartLogEntry>> e : byId.entrySet()) {
+            result.append('\n');
+            result.append("--- ID: ").append(e.getKey())
+                    .append(" [").append(kindLabel(e.getValue())).append("] ---\n");
+            for (OrderCartLogEntry oce : e.getValue()) {
+                appendOrderCartLine(result, oce);
+            }
+        }
+
+        if (!withoutId.isEmpty()) {
+            result.append('\n');
+            result.append("--- Без ID (по ключевым словам заказ/корзина) ---\n");
+            for (OrderCartLogEntry oce : withoutId) {
+                appendOrderCartLine(result, oce);
+            }
+        }
+
+        result.append('\n');
+        result.append(separatorLine()).append("\n\n");
+    }
+
+    private static String separatorLine() {
+        StringBuilder line = new StringBuilder(80);
+        for (int i = 0; i < 80; i++) {
+            line.append('=');
+        }
+        return line.toString();
+    }
+
+    private static String kindLabel(List<OrderCartLogEntry> entries) {
+        boolean order = false;
+        boolean cart = false;
+        for (OrderCartLogEntry oce : entries) {
+            if (oce.getKind() == OrderCartKind.ORDER || oce.getKind() == OrderCartKind.ORDER_AND_CART) {
+                order = true;
+            }
+            if (oce.getKind() == OrderCartKind.CART || oce.getKind() == OrderCartKind.ORDER_AND_CART) {
+                cart = true;
+            }
+        }
+        if (order && cart) {
+            return "ЗАКАЗ + КОРЗИНА";
+        }
+        if (order) {
+            return "ЗАКАЗ";
+        }
+        if (cart) {
+            return "КОРЗИНА";
+        }
+        return "ЗАКАЗ/КОРЗИНА";
+    }
+
+    private void appendOrderCartLine(StringBuilder result, OrderCartLogEntry oce) {
+        LogEntry entry = oce.getEntry();
+        String kindTag = kindTag(oce.getKind());
+        if (entry.isParsed() && !entry.getTimestamp().isEmpty()) {
+            result.append(String.format(Locale.ROOT, "%s [%d] %s | %s | %s | %s%n",
+                    kindTag,
+                    entry.getIndex(),
+                    entry.getTimestamp(),
+                    entry.getLevel(),
+                    entry.getLogger(),
+                    entry.getMessage()));
+        } else {
+            result.append(String.format(Locale.ROOT, "%s [%d] %s%n",
+                    kindTag,
+                    entry.getIndex(),
+                    entry.getMessage()));
+        }
+    }
+
+    private static String kindTag(OrderCartKind kind) {
+        if (kind == null) {
+            return "[?]";
+        }
+        switch (kind) {
+            case ORDER:
+                return "[ЗАКАЗ]";
+            case CART:
+                return "[КОРЗИНА]";
+            case ORDER_AND_CART:
+                return "[ЗАКАЗ+КОРЗИНА]";
+            default:
+                return "[ЗАКАЗ/КОРЗИНА]";
+        }
+    }
+
+    private void appendErrorSection(StringBuilder result, List<ErrorGroup> groups) {
+        result.append("=== ОШИБКИ ===\n");
+        result.append("Порядок: свежие → старые; стектрейсы удалены; дубликаты сгруппированы.\n");
+        result.append("Уникальных ошибок: ").append(groups == null ? 0 : groups.size()).append("\n\n");
 
         if (groups == null || groups.isEmpty()) {
-            result.append("(no errors found)\n");
-            return result.toString();
+            result.append("(ошибок не найдено)\n");
+            return;
         }
 
         int totalOccurrences = 0;
@@ -66,8 +231,7 @@ public final class ErrorReportWriter {
             }
         }
         result.append('\n')
-                .append("Total occurrences (before dedup): ").append(totalOccurrences).append('\n');
-        return result.toString();
+                .append("Всего вхождений (до группировки): ").append(totalOccurrences).append('\n');
     }
 
     public void openInEditor(Path filePath) throws IOException {
@@ -82,6 +246,6 @@ public final class ErrorReportWriter {
             Desktop.getDesktop().open(filePath.toFile());
             return;
         }
-        throw new IOException("Cannot open editor automatically for: " + filePath);
+        throw new IOException("Не удалось открыть файл автоматически: " + filePath);
     }
 }

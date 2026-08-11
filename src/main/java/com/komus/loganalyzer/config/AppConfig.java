@@ -30,6 +30,7 @@ public final class AppConfig {
     private final int readTimeoutSeconds;
     private final int writeTimeoutSeconds;
     private final boolean openReport;
+    private final boolean insecureSsl;
     private final Path outputDir;
 
     private AppConfig(Builder builder) {
@@ -43,6 +44,7 @@ public final class AppConfig {
         this.readTimeoutSeconds = builder.readTimeoutSeconds;
         this.writeTimeoutSeconds = builder.writeTimeoutSeconds;
         this.openReport = builder.openReport;
+        this.insecureSsl = builder.insecureSsl;
         this.outputDir = builder.outputDir;
     }
 
@@ -84,6 +86,10 @@ public final class AppConfig {
 
     public boolean isOpenReport() {
         return openReport;
+    }
+
+    public boolean isInsecureSsl() {
+        return insecureSsl;
     }
 
     public Path getOutputDir() {
@@ -162,6 +168,12 @@ public final class AppConfig {
                 fileProps.getProperty("open.report"),
                 "true");
         b.openReport = Boolean.parseBoolean(open);
+
+        b.insecureSsl = parseBoolean(
+                cli.get("insecure"),
+                sysOrEnv("http.insecure.ssl", "HTTP_INSECURE_SSL"),
+                fileProps.getProperty("http.insecure.ssl"),
+                false);
 
         String out = firstNonBlank(cli.get("out"), sysOrEnv("output.dir", "OUTPUT_DIR"), ".");
         b.outputDir = Paths.get(out);
@@ -246,6 +258,10 @@ public final class AppConfig {
                 map.put("no-prompt", "true");
                 continue;
             }
+            if ("--insecure".equals(arg)) {
+                map.put("insecure", "true");
+                continue;
+            }
             if (!arg.startsWith("--")) {
                 throw new IllegalArgumentException("Unknown argument: " + arg + " (use --help)");
             }
@@ -290,6 +306,14 @@ public final class AppConfig {
         return Integer.parseInt(value.trim());
     }
 
+    private static boolean parseBoolean(String cli, String sysOrEnv, String fileProp, boolean defaultValue) {
+        String value = firstNonBlank(cli, sysOrEnv, fileProp);
+        if (value == null) {
+            return defaultValue;
+        }
+        return Boolean.parseBoolean(value.trim());
+    }
+
     private static void requireNonBlank(String value, String name) {
         if (value == null || value.trim().isEmpty()) {
             throw new IllegalArgumentException("Missing required setting: " + name
@@ -314,13 +338,19 @@ public final class AppConfig {
         System.out.println("  --tail <n>          Tail line count (default: 50000)");
         System.out.println("  --out <dir>         Output directory (default: .)");
         System.out.println("  --open <true|false> Open report after save (default: true)");
+        System.out.println("  --insecure          Disable SSL certificate verification (dev/corp CA only)");
         System.out.println("  -h, --help          Show this help");
         System.out.println();
         System.out.println("Default stands:");
         System.out.println("  1.0 → https://u5w-s-hybris1.komus.net:9002");
         System.out.println("  1.1 → https://u5w-s-hybris2.komus.net:9002");
+        System.out.println("  1.3 → https://u5w-s-hybris4.komus.net:9002");
+        System.out.println("  1.4 → https://u5w-s-hybris3.komus.net:9002");
+        System.out.println("  2.1 → https://l5j-qa-hybris1.komus.net:9002");
+        System.out.println("  3.1 → https://s1q-qa-hybris1.komus.net:9002");
+        System.out.println("  3.2 → https://s1q-qa-hybris2.komus.net:9002");
         System.out.println();
-        System.out.println("Env: STAND_CODE, HAC_URL, HAC_USERNAME, HAC_PASSWORD, LOG_DATE, TAIL_LINES");
+        System.out.println("Env: STAND_CODE, HAC_URL, HAC_USERNAME, HAC_PASSWORD, LOG_DATE, TAIL_LINES, HTTP_INSECURE_SSL");
     }
 
     private static final class Builder {
@@ -334,6 +364,7 @@ public final class AppConfig {
         private int readTimeoutSeconds = 120;
         private int writeTimeoutSeconds = 30;
         private boolean openReport = true;
+        private boolean insecureSsl = false;
         private Path outputDir = Paths.get(".");
     }
 }

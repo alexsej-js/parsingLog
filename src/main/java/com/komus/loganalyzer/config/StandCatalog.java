@@ -27,6 +27,11 @@ public final class StandCatalog {
         Map<String, String> map = new LinkedHashMap<String, String>();
         map.put("1.0", "https://u5w-s-hybris1.komus.net:9002");
         map.put("1.1", "https://u5w-s-hybris2.komus.net:9002");
+        map.put("1.3", "https://u5w-s-hybris4.komus.net:9002");
+        map.put("1.4", "https://u5w-s-hybris3.komus.net:9002");
+        map.put("2.1", "https://l5j-qa-hybris1.komus.net:9002");
+        map.put("3.1", "https://s1q-qa-hybris1.komus.net:9002");
+        map.put("3.2", "https://s1q-qa-hybris2.komus.net:9002");
         return new StandCatalog(map);
     }
 

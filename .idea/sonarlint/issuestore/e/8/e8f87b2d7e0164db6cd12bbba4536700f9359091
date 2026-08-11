@@ -1,14 +1,21 @@
 
-P
-java:S11412"5Extract this nested try block into a separate method.(¡»¢üùÿÿÿÿ
-@	java:S106"+Replace this use of System.out by a logger.(í‚×³
-E	java:S106"+Replace this use of System.out by a logger.(ÃãÚÁøÿÿÿÿ
-@	java:S106 "+Replace this use of System.out by a logger.(’Ç§ì
-E	java:S106-"+Replace this use of System.out by a logger.(Æ›Íúÿÿÿÿ
-@	java:S106."+Replace this use of System.out by a logger.(ÑÉ”‰
-E	java:S106/"+Replace this use of System.out by a logger.(’¾±úúÿÿÿÿ
-E	java:S1064"+Replace this use of System.out by a logger.(»ß©úÿÿÿÿ
-@	java:S1066"+Replace this use of System.err by a logger.(ï¬ÁŸ
-E	java:S106:"+Replace this use of System.err by a logger.(ïù¯¯ûÿÿÿÿ
-@	java:S106>"+Replace this use of System.err by a logger.(ŠÊÖ¨
-@	java:S106?"+Replace this use of System.err by a logger.(Îã­Ã
+W
+java:S1141C"5Extract this nested try block into a separate method.(¡»¢üùÿÿÿÿ8äÏè´ı3
+f	java:S106"+Replace this use of System.out by a logger.(¢ÔèøJ$7260347d-6d0d-49e1-8f46-9fb19b565fd9
+L	java:S106!"+Replace this use of System.out by a logger.(ÃãÚÁøÿÿÿÿ8ĞÑè´ı3
+L	java:S106$"+Replace this use of System.out by a logger.(ËÖ“Åøÿÿÿÿ8ÒÑè´ı3
+L	java:S106&"+Replace this use of System.out by a logger.(é¼ôöûÿÿÿÿ8ÓÑè´ı3
+G	java:S106="+Replace this use of System.out by a logger.(ÑÖ»ä8çÑè´ı3
+G	java:S106>"+Replace this use of System.out by a logger.(ÅŒ‘°8çÑè´ı3
+L	java:S106?"+Replace this use of System.out by a logger.(¥ÇÍÎùÿÿÿÿ8èÑè´ı3
+L	java:S106@"+Replace this use of System.out by a logger.(•ã´ºûÿÿÿÿ8èÑè´ı3
+G	java:S106E"+Replace this use of System.out by a logger.(ôÙŸ 8êÑè´ı3
+m	java:S106G"+Replace this use of System.err by a logger.(úÃå8„Ú‡´ı3J$776b2835-486f-47b7-8dcc-62e74b24888f
+L	java:S106K"+Replace this use of System.err by a logger.(ïù¯¯ûÿÿÿÿ8ëÑè´ı3
+L	java:S106O"+Replace this use of System.err by a logger.(Ü÷ş´şÿÿÿÿ8îÑè´ı3
+L	java:S106Q"+Replace this use of System.err by a logger.(âÉÀÜüÿÿÿÿ8ïÑè´ı3
+G	java:S106R"+Replace this use of System.err by a logger.(®Ğìï8ïÑè´ı3
+G	java:S106S"+Replace this use of System.err by a logger.(¯²ÅÖ8ğÑè´ı3
+L	java:S106T"+Replace this use of System.err by a logger.(ó©øÿÿÿÿ8ğÑè´ı3
+L	java:S106U"+Replace this use of System.err by a logger.(çëÈÔûÿÿÿÿ8ğÑè´ı3
+G	java:S106W"+Replace this use of System.err by a logger.(Îã­Ã8ñÑè´ı3
