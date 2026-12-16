@@ -29,39 +29,102 @@ public final class WebPageRenderer {
         public boolean hasStoredPassword;
     }
 
+    private static final String CSS =
+            ":root{--bg:#eef1f6;--card:#fff;--ink:#14202e;--muted:#526272;--line:#d5dde6;"
+            + "--accent:#0b4fd6;--accent-hover:#0a43b4;--accent-ink:#fff;--error-bg:#fdeceb;--error-line:#b3261e;--error-ink:#7a1a14;"
+            + "--ok-bg:#e7f6ec;--ok-line:#137333;--ok-ink:#0d4d22;--warn-bg:#fef7e0;--warn-line:#8a6d00;--warn-ink:#5f4a00;"
+            + "--radius:14px;--focus:#f9ab00}"
+            + "*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;"
+            + "background:var(--bg);color:var(--ink);line-height:1.5}"
+            + ".page{max-width:980px;margin:0 auto;padding:28px 18px 48px}"
+            + "header.hero{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:6px}"
+            + "h1{font-size:1.7rem;margin:0;letter-spacing:-.02em}.badge{font-size:.78rem;font-weight:700;color:var(--accent);"
+            + "border:1.5px solid var(--accent);border-radius:999px;padding:2px 10px;background:#e8effc}"
+            + ".subtitle{color:var(--muted);margin:4px 0 18px;max-width:70ch}"
+            + ".card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);"
+            + "box-shadow:0 6px 24px rgba(20,32,46,.07);padding:22px;margin-bottom:18px}"
+            + "fieldset{border:0;padding:0;margin:0 0 20px;min-width:0}fieldset:last-of-type{margin-bottom:8px}"
+            + "legend{font-size:1.02rem;font-weight:700;padding:0;margin-bottom:10px}"
+            + "legend .step{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;"
+            + "background:var(--accent);color:var(--accent-ink);font-size:.85rem;margin-right:8px;vertical-align:2px}"
+            + "label{display:block;font-weight:600;margin:12px 0 5px}label:first-of-type{margin-top:0}"
+            + ".hint{font-weight:400;font-size:.86rem;color:var(--muted);margin:4px 0 0}"
+            + "input[type=text],input[type=password],input[type=number],input[type=date],select{width:100%;padding:11px 12px;"
+            + "border:1.5px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}"
+            + "input:hover,select:hover{border-color:#aeb9c6}"
+            + ":focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}"
+            + "input:focus,select:focus{border-color:var(--accent);outline:3px solid rgba(11,79,214,.25);outline-offset:0}"
+            + ".grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}"
+            + ".passwrap{display:flex;gap:8px}.passwrap input{flex:1;min-width:0}"
+            + ".btn{font:inherit;font-weight:700;border-radius:10px;border:1.5px solid transparent;padding:11px 20px;cursor:pointer;"
+            + "display:inline-flex;align-items:center;gap:9px;text-decoration:none}"
+            + ".btn-primary{background:var(--accent);color:var(--accent-ink)}.btn-primary:hover{background:var(--accent-hover)}"
+            + ".btn-primary:disabled{background:#8fa8cf;cursor:wait}"
+            + ".btn-ghost{background:#fff;color:var(--ink);border-color:var(--line)}.btn-ghost:hover{border-color:#aeb9c6}"
+            + ".btn-small{padding:11px 14px;font-weight:600}"
+            + ".actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}"
+            + ".checks{display:grid;gap:10px;margin-top:4px}"
+            + ".check{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:0;padding:12px 14px;"
+            + "border:1.5px solid var(--line);border-radius:10px;cursor:pointer;background:#fbfcfe}"
+            + ".check:hover{border-color:#aeb9c6}.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent);flex:none}"
+            + ".check small{display:block;font-weight:400;color:var(--muted)}"
+            + ".alert{border-radius:10px;padding:13px 16px;margin:0 0 16px;border:1.5px solid;font-weight:500}"
+            + ".err{background:var(--error-bg);border-color:var(--error-line);color:var(--error-ink)}"
+            + ".ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok-ink)}"
+            + ".warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink);font-weight:400}"
+            + ".spinner{width:18px;height:18px;flex:none;border-radius:50%;border:3px solid rgba(255,255,255,.45);"
+            + "border-top-color:#fff;animation:spin .8s linear infinite}"
+            + "@keyframes spin{to{transform:rotate(360deg)}}"
+            + ".loading{color:var(--muted);margin:10px 0 0}"
+            + ".stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}"
+            + ".stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfcfe}"
+            + ".stat b{display:block;font-size:1.45rem;line-height:1.15}.stat span{color:var(--muted);font-size:.86rem}"
+            + ".meta{color:var(--muted);margin:0}.meta strong{color:var(--ink)}"
+            + "h2{margin:0 0 8px;font-size:1.3rem}h3{margin:20px 0 8px;font-size:1.05rem}"
+            + "pre{background:#101c29;color:#e8eef4;border-radius:12px;padding:16px;overflow:auto;max-height:460px;"
+            + "white-space:pre-wrap;word-break:break-word;font-size:.86rem;line-height:1.45}"
+            + ".empty{color:var(--muted);border:1.5px dashed var(--line);border-radius:10px;padding:16px;text-align:center}"
+            + "@media (max-width:720px){.grid,.stats{grid-template-columns:1fr}.page{padding:18px 12px 36px}"
+            + ".card{padding:16px}h1{font-size:1.4rem}.btn{width:100%;justify-content:center}.passwrap .btn{width:auto}}"
+            + "@media (prefers-reduced-motion:reduce){.spinner{animation:none}}";
+
     public static String render(StandCatalog catalog, FormState form, LogAnalysisResult result,
                                 String username, String error, String info, boolean insecureSsl) {
-        StringBuilder h = new StringBuilder(8192);
+        StringBuilder h = new StringBuilder(12288);
         h.append("<!DOCTYPE html><html lang=\"ru\"><head><meta charset=\"utf-8\">")
                 .append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
                 .append("<title>Hybris Log Analyzer — локально</title><style>")
-                .append("body{font-family:system-ui,Arial,sans-serif;margin:2rem auto;max-width:960px;padding:0 1rem;color:#17202a}")
-                .append("label{display:block;margin:.7rem 0 .25rem;font-weight:600}input,select{padding:.5rem;width:100%;box-sizing:border-box}")
-                .append(".row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.check{font-weight:400}button{padding:.6rem 1.2rem;margin:.8rem .5rem .8rem 0;cursor:pointer}")
-                .append(".err{background:#fdecea;border:1px solid #c0392b;padding:.8rem;border-radius:6px}.ok{background:#eafaf1;border:1px solid #1e8449;padding:.8rem;border-radius:6px}")
-                .append(".warn{background:#fef9e7;border:1px solid #b7950b;padding:.8rem;border-radius:6px}pre{background:#f4f6f7;padding:1rem;overflow:auto;max-height:480px;white-space:pre-wrap;word-break:break-word}")
-                .append("</style></head><body>");
-        h.append("<h1>Hybris Log Analyzer</h1>");
-        h.append("<p>Локальный инструмент: логи забираются из HAC выбранного стенда под вашей учёткой. "
-                + "Сервер доступен только на этой машине (127.0.0.1).</p>");
+                .append(CSS)
+                .append("</style></head><body><div class=\"page\">");
+
+        h.append("<header class=\"hero\"><h1>Hybris Log Analyzer</h1>")
+                .append("<span class=\"badge\">только этот компьютер · 127.0.0.1</span></header>")
+                .append("<p class=\"subtitle\">Заберите хвост лога со стенда Hybris под своей учёткой HAC, "
+                        + "посмотрите ошибки и заказы/корзины на экране и скачайте привычный txt-отчёт.</p>");
+
         if (insecureSsl) {
-            h.append("<div class=\"warn\"><strong>Внимание: проверка SSL отключена при запуске приложения (--insecure).</strong> "
+            h.append("<div class=\"alert warn\" role=\"alert\"><strong>Внимание: проверка SSL отключена при запуске приложения (--insecure).</strong> "
                     + "Basic-auth credentials могут быть перехвачены при MITM. Не используйте этот режим без необходимости.</div>");
         }
-        h.append("<div class=\"warn\">Учётка HAC имеет право выполнять Groovy через "
+        h.append("<div class=\"alert warn\">Учётка HAC имеет право выполнять Groovy через "
                 + "<code>/hac/console/scripting/execute</code> — фактически команды на стенде. "
                 + "Используйте свою учётку и нажимайте «Выйти/Сбросить» после работы. "
                 + "Пароль хранится только в памяти сессии (30 минут бездействия) и никуда не записывается.</div>");
 
         if (error != null) {
-            h.append("<div class=\"err\">").append(esc(error)).append("</div>");
+            h.append("<div class=\"alert err\" role=\"alert\">").append(esc(error)).append("</div>");
         }
         if (info != null) {
-            h.append("<div class=\"ok\">").append(esc(info)).append("</div>");
+            h.append("<div class=\"alert ok\" role=\"status\">").append(esc(info)).append("</div>");
         }
 
-        h.append("<form method=\"post\" action=\"/parse\" id=\"parseForm\">");
-        h.append("<label for=\"stand\">Стенд</label><select id=\"stand\" name=\"stand\" required>");
+        h.append("<section class=\"card\" aria-labelledby=\"formTitle\"><h2 id=\"formTitle\" hidden>Параметры запуска</h2>")
+                .append("<form method=\"post\" action=\"/parse\" id=\"parseForm\">");
+
+        // 1. Stand
+        h.append("<fieldset><legend><span class=\"step\" aria-hidden=\"true\">1</span>Стенд</legend>")
+                .append("<label for=\"stand\">Стенд со стендовым логом</label>")
+                .append("<select id=\"stand\" name=\"stand\" required aria-describedby=\"standHint\">");
         for (Map.Entry<String, String> e : catalog.asMap().entrySet()) {
             h.append("<option value=\"").append(esc(e.getKey())).append('"');
             if (e.getKey().equals(form.stand)) {
@@ -69,59 +132,101 @@ public final class WebPageRenderer {
             }
             h.append('>').append(esc(e.getKey())).append(" — ").append(esc(e.getValue())).append("</option>");
         }
-        h.append("</select>");
-        h.append("<div class=\"row\"><div><label for=\"username\">Логин HAC</label>")
+        h.append("</select><p class=\"hint\" id=\"standHint\">Лог будет запрошен через HAC именно этого стенда.</p></fieldset>");
+
+        // 2. HAC access
+        h.append("<fieldset><legend><span class=\"step\" aria-hidden=\"true\">2</span>Доступ к HAC</legend>")
+                .append("<div class=\"grid\"><div>")
+                .append("<label for=\"username\">Логин HAC</label>")
                 .append("<input id=\"username\" name=\"username\" type=\"text\" autocomplete=\"username\" required value=\"")
-                .append(esc(form.username)).append("\"></div>");
-        h.append("<div><label for=\"password\">Пароль HAC</label>")
+                .append(esc(form.username)).append("\" aria-describedby=\"userHint\">")
+                .append("<p class=\"hint\" id=\"userHint\">Ваша личная учётка HAC с правом scripting/execute.</p></div>")
+                .append("<div><label for=\"password\">Пароль HAC</label>")
+                .append("<div class=\"passwrap\">")
                 .append("<input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\"")
                 .append(form.hasStoredPassword ? " placeholder=\"сохранён в сессии — можно оставить пустым\"" : "")
-                .append("></div></div>");
-        h.append("<div class=\"row\"><div><label for=\"tail\">Число строк (tail, 1–50000)</label>")
-                .append("<input id=\"tail\" name=\"tail\" type=\"number\" min=\"1\" max=\"50000\" required value=\"")
-                .append(esc(form.tail)).append("\"></div>");
-        h.append("<div><label for=\"date\">Дата лога</label>")
+                .append(" aria-describedby=\"passHint\">")
+                .append("<button type=\"button\" class=\"btn btn-ghost btn-small\" id=\"togglePassword\" "
+                        + "aria-controls=\"password\" aria-pressed=\"false\">Показать</button></div>")
+                .append("<p class=\"hint\" id=\"passHint\">Только в памяти сессии, на диск и в логи не пишется.</p>")
+                .append("</div></div></fieldset>");
+
+        // 3. Parameters
+        h.append("<fieldset><legend><span class=\"step\" aria-hidden=\"true\">3</span>Параметры лога</legend>")
+                .append("<div class=\"grid\"><div>")
+                .append("<label for=\"tail\">Число строк (tail)</label>")
+                .append("<input id=\"tail\" name=\"tail\" type=\"number\" min=\"1\" max=\"50000\" step=\"1\" required value=\"")
+                .append(esc(form.tail)).append("\" aria-describedby=\"tailHint\">")
+                .append("<p class=\"hint\" id=\"tailHint\">От 1 до 50 000. Для первой проверки хватит 500–5 000.</p></div>")
+                .append("<div><label for=\"date\">Дата лога</label>")
                 .append("<input id=\"date\" name=\"date\" type=\"date\" required value=\"")
-                .append(esc(form.date)).append("\"></div></div>");
-        h.append("<label class=\"check\"><input type=\"checkbox\" name=\"includeErrors\" value=\"true\"")
-                .append(form.includeErrors ? " checked" : "").append("> Фильтр «Ошибки»</label>");
-        h.append("<label class=\"check\"><input type=\"checkbox\" name=\"includeOrderCart\" value=\"true\"")
-                .append(form.includeOrderCart ? " checked" : "").append("> Фильтр «Заказы и корзины»</label>");
-        h.append("<button type=\"submit\" id=\"runBtn\">Забрать и распарсить</button>");
-        h.append("</form>");
-        h.append("<form method=\"post\" action=\"/logout\"><button type=\"submit\">Выйти/Сбросить сессию</button></form>");
-        h.append("<p id=\"loading\" style=\"display:none\">Запрос к HAC выполняется… (таймаут чтения — до 120 с)</p>");
-        h.append("<script>document.getElementById('parseForm').addEventListener('submit',function(){")
-                .append("document.getElementById('runBtn').disabled=true;document.getElementById('loading').style.display='block';});</script>");
+                .append(esc(form.date)).append("\" aria-describedby=\"dateHint\">")
+                .append("<p class=\"hint\" id=\"dateHint\">Файл console-&lt;дата&gt;.log на стенде.</p></div></div>")
+                .append("<div class=\"checks\" role=\"group\" aria-label=\"Что искать в логе\">")
+                .append("<label class=\"check\"><input type=\"checkbox\" name=\"includeErrors\" value=\"true\"")
+                .append(form.includeErrors ? " checked" : "")
+                .append("><span>Ошибки<small>Группировка дублей, свежие сверху</small></span></label>")
+                .append("<label class=\"check\"><input type=\"checkbox\" name=\"includeOrderCart\" value=\"true\"")
+                .append(form.includeOrderCart ? " checked" : "")
+                .append("><span>Заказы и корзины<small>Строки с ID заказов и корзин</small></span></label>")
+                .append("</div><p class=\"hint\">Должен быть включён хотя бы один фильтр.</p></fieldset>");
+
+        h.append("<div class=\"actions\">")
+                .append("<button type=\"submit\" class=\"btn btn-primary\" id=\"runBtn\">Забрать и распарсить</button>")
+                .append("</div>")
+                .append("<p class=\"loading\" id=\"loading\" role=\"status\" hidden>Запрос к HAC выполняется… "
+                        + "при большом tail это может занять до двух минут, не закрывайте страницу.</p>")
+                .append("</form>")
+                .append("<form method=\"post\" action=\"/logout\" class=\"actions\">")
+                .append("<button type=\"submit\" class=\"btn btn-ghost\">Выйти/Сбросить сессию</button></form>")
+                .append("</section>");
+
+        h.append("<script>(function(){"
+                + "var f=document.getElementById('parseForm'),b=document.getElementById('runBtn'),l=document.getElementById('loading');"
+                + "f.addEventListener('submit',function(){b.disabled=true;b.innerHTML='<span class=\"spinner\" aria-hidden=\"true\"></span>Выполняется…';l.hidden=false;});"
+                + "var p=document.getElementById('password'),t=document.getElementById('togglePassword');"
+                + "t.addEventListener('click',function(){var show=p.type==='password';p.type=show?'text':'password';"
+                + "t.textContent=show?'Скрыть':'Показать';t.setAttribute('aria-pressed',show?'true':'false');p.focus();});"
+                + "})();</script>");
 
         if (result != null) {
             appendResult(h, result, username);
         }
-        h.append("</body></html>");
+        h.append("</div></body></html>");
         return h.toString();
     }
 
     private static void appendResult(StringBuilder h, LogAnalysisResult r, String username) {
         String when = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault())
                 .format(Instant.ofEpochMilli(r.getRunAtMillis()));
-        h.append("<h2>Результат</h2>");
-        h.append("<p>Стенд: <strong>").append(esc(r.getStandCode())).append("</strong> (")
-                .append(esc(r.getHacUrl())).append(") | Дата лога: ").append(esc(r.getLogDate()))
-                .append(" | tail: ").append(r.getTailLines())
-                .append(" | Пользователь: ").append(esc(username == null ? "" : username))
-                .append(" | Запуск: ").append(esc(when)).append("</p>");
-        h.append("<p><strong>Всего строк:</strong> ").append(r.getTotalLines())
-                .append(" &nbsp; <strong>Ошибки:</strong> ").append(r.getErrorOccurrences())
-                .append(" (уникальных: ").append(r.getErrorGroups().size()).append(')')
-                .append(" &nbsp; <strong>Заказы/корзины:</strong> ").append(r.getOrderCartLogs().size())
-                .append(" (уникальных ID: ").append(r.getUniqueOrderCartIdCount()).append(")</p>");
-        h.append("<p><a href=\"/download\"><button type=\"button\">Скачать error_logs_*.txt</button></a></p>");
+        h.append("<section class=\"card\" aria-labelledby=\"resultTitle\"><h2 id=\"resultTitle\">Результат</h2>");
+        h.append("<p class=\"meta\">Стенд: <strong>").append(esc(r.getStandCode())).append("</strong> (")
+                .append(esc(r.getHacUrl())).append(") · Дата лога: <strong>").append(esc(r.getLogDate()))
+                .append("</strong> · tail: <strong>").append(r.getTailLines())
+                .append("</strong> · Пользователь: <strong>").append(esc(username == null ? "" : username))
+                .append("</strong> · Запуск: <strong>").append(esc(when)).append("</strong></p>");
 
-        h.append("<h3>Ошибки (превью)</h3>");
+        h.append("<div class=\"stats\">")
+                .append("<div class=\"stat\"><b>").append(r.getTotalLines()).append("</b><span>Всего строк лога</span></div>")
+                .append("<div class=\"stat\"><b>").append(r.getErrorOccurrences()).append("</b><span>Ошибок (вхождений)</span></div>")
+                .append("<div class=\"stat\"><b>").append(r.getErrorGroups().size()).append("</b><span>Уникальных ошибок</span></div>")
+                .append("<div class=\"stat\"><b>").append(r.getOrderCartLogs().size())
+                .append("</b><span>Заказы/корзины (строк), уникальных ID: ")
+                .append(r.getUniqueOrderCartIdCount()).append("</span></div>")
+                .append("</div>");
+        // Plain-language counters line kept for readability and existing consumers.
+        h.append("<p class=\"meta\">Всего строк: ").append(r.getTotalLines())
+                .append(" · Ошибки: ").append(r.getErrorOccurrences())
+                .append(" (уникальных: ").append(r.getErrorGroups().size()).append(')')
+                .append(" · Заказы/корзины: ").append(r.getOrderCartLogs().size())
+                .append(" (уникальных ID: ").append(r.getUniqueOrderCartIdCount()).append(")</p>");
+        h.append("<div class=\"actions\"><a class=\"btn btn-primary\" href=\"/download\">Скачать error_logs_*.txt</a></div>");
+
+        h.append("<h3>Ошибки</h3>");
         if (r.getErrorGroups().isEmpty()) {
-            h.append("<p>Ошибок не найдено.</p>");
+            h.append("<p class=\"empty\">Ошибок не найдено.</p>");
         } else {
-            h.append("<pre>");
+            h.append("<pre tabindex=\"0\" aria-label=\"Превью групп ошибок\">");
             int n = Math.min(PREVIEW_LIMIT, r.getErrorGroups().size());
             for (int i = 0; i < n; i++) {
                 ErrorGroup g = r.getErrorGroups().get(i);
@@ -135,17 +240,17 @@ public final class WebPageRenderer {
             }
             h.append("</pre>");
             if (r.getErrorGroups().size() > PREVIEW_LIMIT) {
-                h.append("<p>Показаны первые ").append(PREVIEW_LIMIT)
+                h.append("<p class=\"hint\">Показаны первые ").append(PREVIEW_LIMIT)
                         .append(" групп из ").append(r.getErrorGroups().size())
                         .append(" — полностью в скачанном отчёте.</p>");
             }
         }
 
-        h.append("<h3>Заказы и корзины (превью)</h3>");
+        h.append("<h3>Заказы и корзины</h3>");
         if (r.getOrderCartLogs().isEmpty()) {
-            h.append("<p>Записей не найдено.</p>");
+            h.append("<p class=\"empty\">Записей не найдено.</p>");
         } else {
-            h.append("<pre>");
+            h.append("<pre tabindex=\"0\" aria-label=\"Превью заказов и корзин\">");
             int n = Math.min(PREVIEW_LIMIT, r.getOrderCartLogs().size());
             for (int i = 0; i < n; i++) {
                 OrderCartLogEntry oce = r.getOrderCartLogs().get(i);
@@ -160,11 +265,12 @@ public final class WebPageRenderer {
             }
             h.append("</pre>");
             if (r.getOrderCartLogs().size() > PREVIEW_LIMIT) {
-                h.append("<p>Показаны первые ").append(PREVIEW_LIMIT)
+                h.append("<p class=\"hint\">Показаны первые ").append(PREVIEW_LIMIT)
                         .append(" записей из ").append(r.getOrderCartLogs().size())
                         .append(" — полностью в скачанном отчёте.</p>");
             }
         }
+        h.append("</section>");
     }
 
     static String esc(String s) {
