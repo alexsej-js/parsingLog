@@ -353,7 +353,12 @@ public final class AppConfig {
         System.out.println("Env: STAND_CODE, HAC_URL, HAC_USERNAME, HAC_PASSWORD, LOG_DATE, TAIL_LINES, HTTP_INSECURE_SSL");
     }
 
-    private static final class Builder {
+    /** Programmatic entry point (web UI / tests): no CLI args, env or config file involved. */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static final class Builder {
         private String standCode;
         private String hacUrl;
         private String username;
@@ -366,5 +371,25 @@ public final class AppConfig {
         private boolean openReport = true;
         private boolean insecureSsl = false;
         private Path outputDir = Paths.get(".");
+
+        public Builder standCode(String v) { this.standCode = v; return this; }
+        public Builder hacUrl(String v) { this.hacUrl = v; return this; }
+        public Builder username(String v) { this.username = v; return this; }
+        public Builder password(String v) { this.password = v; return this; }
+        public Builder tailLines(int v) { this.tailLines = v; return this; }
+        public Builder logDate(String v) { this.logDate = v; return this; }
+        public Builder connectTimeoutSeconds(int v) { this.connectTimeoutSeconds = v; return this; }
+        public Builder readTimeoutSeconds(int v) { this.readTimeoutSeconds = v; return this; }
+        public Builder writeTimeoutSeconds(int v) { this.writeTimeoutSeconds = v; return this; }
+        public Builder openReport(boolean v) { this.openReport = v; return this; }
+        public Builder insecureSsl(boolean v) { this.insecureSsl = v; return this; }
+        public Builder outputDir(Path v) { this.outputDir = v; return this; }
+
+        public AppConfig build() {
+            if (logDate == null || logDate.trim().isEmpty()) {
+                logDate = LocalDate.now().format(LOG_DATE);
+            }
+            return new AppConfig(this);
+        }
     }
 }

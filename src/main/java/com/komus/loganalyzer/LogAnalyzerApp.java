@@ -1,20 +1,16 @@
 package com.komus.loganalyzer;
 
-import com.komus.loganalyzer.client.HacLogClient;
 import com.komus.loganalyzer.config.AppConfig;
-import com.komus.loganalyzer.filter.ErrorFilter;
-import com.komus.loganalyzer.filter.OrderCartFilter;
-import com.komus.loganalyzer.model.ErrorGroup;
-import com.komus.loganalyzer.model.LogEntry;
-import com.komus.loganalyzer.model.OrderCartLogEntry;
 import com.komus.loganalyzer.output.ErrorReportWriter;
-import com.komus.loganalyzer.parser.LogParser;
+import com.komus.loganalyzer.service.LogAnalysisResult;
+import com.komus.loganalyzer.service.LogAnalysisService;
+import com.komus.loganalyzer.web.LocalLogServer;
 
 import java.nio.file.Path;
-import java.util.List;
 
 /**
  * Entry point: fetch Hybris console log via HAC, filter errors, write report.
+ * With {@code --web} starts the local web UI instead (see {@link LocalLogServer}).
  */
 public final class LogAnalyzerApp {
 
@@ -22,7 +18,15 @@ public final class LogAnalyzerApp {
     }
 
     public static void main(String[] args) {
-        
+        if (args.length > 0 && "--web".equals(args[0])) {
+            try {
+                LocalLogServer.main(tailArgs(args));
+            } catch (Exception e) {
+                System.err.println("Ошибка веб-режима: " + e.getMessage());
+                System.exit(1);
+            }
+            return;
+        }
         try {
             AppConfig config = AppConfig.fromArgs(args);
             config.validate();
@@ -38,29 +42,22 @@ public final class LogAnalyzerApp {
             System.out.println("Загрузка console-" + config.getLogDate() + ".log (tail "
                     + config.getTailLines() + ") ...");
 
-            String logText = new HacLogClient(config).fetchConsoleLog();
-            List<LogEntry> entries = new LogParser().parse(logText);
-
-            ErrorFilter filter = new ErrorFilter();
-            List<LogEntry> errors = filter.findErrors(entries);
-            List<ErrorGroup> groups = filter.deduplicate(errors);
-
-            OrderCartFilter orderCartFilter = new OrderCartFilter();
-            List<OrderCartLogEntry> orderCartLogs = orderCartFilter.findOrderCartLogs(entries);
+            LogAnalysisResult result = new LogAnalysisService().run(config);
 
             ErrorReportWriter writer = new ErrorReportWriter();
             Path report = writer.write(
                     config.getOutputDir(),
-                    config.getStandCode(),
-                    config.getHacUrl(),
-                    config.getLogDate(),
-                    config.getTailLines(),
-                    orderCartLogs,
-                    groups);
+                    result.getStandCode(),
+                    result.getHacUrl(),
+                    result.getLogDate(),
+                    result.getTailLines(),
+                    result.getOrderCartLogs(),
+                    result.getErrorGroups());
 
-            System.out.println("Строк лога:     " + entries.size());
-            System.out.println("Заказы/корзины: " + orderCartLogs.size());
-            System.out.println("Ошибки:         " + errors.size() + " (уникальных: " + groups.size() + ")");
+            System.out.println("Строк лога:     " + result.getTotalLines());
+            System.out.println("Заказы/корзины: " + result.getOrderCartLogs().size());
+            System.out.println("Ошибки:         " + result.getErrorOccurrences()
+                    + " (уникальных: " + result.getErrorGroups().size() + ")");
             System.out.println("Отчёт:          " + report);
 
             if (config.isOpenReport()) {
@@ -80,16 +77,21 @@ public final class LogAnalyzerApp {
             if (isSslTrustError(e)) {
                 System.err.println();
                 System.err.println("Подсказка: JVM не доверяет SSL-сертификату стенда.");
-                System.err.println("  - укажите http.insecure.ssl=true в config.properties");
-                System.err.println("  - или запустите с флагом: --insecure");
-                System.err.println("  - или задайте env: HTTP_INSECURE_SSL=true");
+                System.err.println("  - установите корпоративный CA в truststore JVM (-Djavax.net.ssl.trustStore=...)");
+                System.err.println("  - или, понимая риск перехвата credentials, укажите http.insecure.ssl=true / --insecure");
             }
             e.printStackTrace(System.err);
             System.exit(1);
         }
     }
 
-    private static boolean isSslTrustError(Throwable e) {
+    private static String[] tailArgs(String[] args) {
+        String[] rest = new String[args.length - 1];
+        System.arraycopy(args, 1, rest, 0, rest.length);
+        return rest;
+    }
+
+    static boolean isSslTrustError(Throwable e) {
         while (e != null) {
             String msg = e.getMessage();
             if (msg != null && (msg.contains("PKIX path building failed")
