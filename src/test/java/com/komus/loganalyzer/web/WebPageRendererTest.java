@@ -1,0 +1,67 @@
+package com.komus.loganalyzer.web;
+
+import com.komus.loganalyzer.config.AppConfig;
+import com.komus.loganalyzer.config.StandCatalog;
+import com.komus.loganalyzer.service.LogAnalysisResult;
+import com.komus.loganalyzer.service.LogAnalysisService;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class WebPageRendererTest {
+
+    private WebPageRenderer.FormState form() {
+        WebPageRenderer.FormState f = new WebPageRenderer.FormState();
+        f.stand = "1.0";
+        f.username = "alice";
+        f.tail = "5000";
+        f.date = "2026-12-16";
+        return f;
+    }
+
+    @Test
+    void rendersGroupedAccessibleFormWithoutPasswordValue() {
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null, null, null, false);
+        assertTrue(html.contains("<fieldset>"));
+        assertTrue(html.contains("Стенд"));
+        assertTrue(html.contains("Доступ к HAC"));
+        assertTrue(html.contains("Параметры лога"));
+        assertTrue(html.contains("<label for=\"stand\">"));
+        assertTrue(html.contains("<label for=\"username\">"));
+        assertTrue(html.contains("<label for=\"password\">"));
+        assertTrue(html.contains("type=\"password\""));
+        assertTrue(html.contains("id=\"togglePassword\""));
+        assertTrue(html.contains("aria-describedby=\"passHint\""));
+        assertTrue(html.contains("Забрать и распарсить"));
+        assertFalse(html.contains("http://cdn"));
+        assertFalse(html.contains("https://cdn"));
+    }
+
+    @Test
+    void rendersResultStatsAndEscapesLogText() {
+        AppConfig config = AppConfig.builder()
+                .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")
+                .username("alice").password("pw").tailLines(100).logDate("20260804").build();
+        LogAnalysisResult result = new LogAnalysisService().analyze(
+                "ERROR | svc | t | 2026-08-04 12:00:01.123 | boom <script>alert(1)</script>",
+                config, true, true);
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), result, "alice", null, null, false);
+        assertTrue(html.contains("class=\"stats\""));
+        assertTrue(html.contains("Всего строк"));
+        assertTrue(html.contains("Скачать error_logs_*.txt"));
+        assertTrue(html.contains("&lt;script&gt;"));
+        assertFalse(html.contains("<script>alert(1)</script> boom"));
+        assertFalse(html.contains("<script>alert(1)"));
+    }
+
+    @Test
+    void errorAndInfoHaveAlertRoles() {
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null,
+                "Что-то пошло не так", "Готово", true);
+        assertTrue(html.contains("role=\"alert\""));
+        assertTrue(html.contains("Что-то пошло не так"));
+        assertTrue(html.contains("role=\"status\""));
+        assertTrue(html.contains("проверка SSL отключена"));
+    }
+}
