@@ -22,10 +22,12 @@ public final class PimLogParser {
             "^(?:INFO|WARN|ERROR|DEBUG|TRACE|FATAL)?\\s*\\|?\\s*(?:jvm\\s+\\S+\\s*\\|\\s*\\S+\\s*\\|\\s*)?"
                     + "\\d{4}[-/]\\d{2}[-/]\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}.*$"
                     + "|^(?:TRACE|DEBUG|INFO|WARN|ERROR|FATAL)[\\s\\[].*$"
-                    + "|^\\d{4}[-/]\\d{2}[-/]\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}.*$");
+                    + "|^\\d{4}[-/]\\d{2}[-/]\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}.*$"
+                    + "|^\\{\\s*\"@timestamp\".*$");
     private static final Pattern TIMESTAMP = Pattern.compile(
             "\\d{4}[-/]\\d{2}[-/]\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?");
     private static final Pattern[] STATUS_PATTERNS = {
+            Pattern.compile("(?i)\"?(?:http)?status_?code\"?\\s*[:=]\\s*\"?(\\d{3})\"?"),
             Pattern.compile("(?i)status(?:\\s*code)?\\s*[:=]\\s*(\\d{3})"),
             Pattern.compile("HTTP/\\d(?:\\.\\d)?\\s+(\\d{3})\\b"),
             Pattern.compile("(?i)(?:response|ответ)[^\\d\\n]{0,30}?(\\d{3})\\b"),
@@ -114,11 +116,14 @@ public final class PimLogParser {
             }
         }
         Map<String, String> headers = extractHeaders(chunk);
-        List<PimMessage.JsonBlock> blocks = new ArrayList<PimMessage.JsonBlock>();
-        for (JsonSupport.Found found : JsonSupport.findJsonBlocks(chunk, 4)) {
-            String label = labelFor(chunk, found.start);
-            blocks.add(new PimMessage.JsonBlock(label, JsonSupport.pretty(found.text),
-                    JsonSupport.topLevelPairs(found.text)));
+        headers.putAll(extractJsonHeaders(chunk));
+        List<PimMessage.JsonBlock> blocks = extractKeyedJsonBlocks(chunk);
+        if (blocks.isEmpty()) {
+            for (JsonSupport.Found found : JsonSupport.findJsonBlocks(chunk, 4)) {
+                String label = labelFor(chunk, found.start);
+                blocks.add(new PimMessage.JsonBlock(label, JsonSupport.pretty(found.text),
+                        JsonSupport.topLevelPairs(found.text)));
+            }
         }
         Set<String> exceptions = new LinkedHashSet<String>();
         Matcher em = EXCEPTION.matcher(chunk);
@@ -127,7 +132,76 @@ public final class PimLogParser {
             int dot = fq.lastIndexOf('.');
             exceptions.add(dot >= 0 ? fq.substring(dot + 1) : fq);
         }
-        return new PimMessage(index, timestamp, status, headers, blocks, chunk, exceptions);
+        return new PimMessage(index, timestamp, status, headers, blocks, chunk, exceptions,
+                extractErrorTexts(chunk));
+    }
+
+    /** "request" / "odataResponse" (or "response") JSON values as labelled blocks (ECS-style PIM). */
+    private static List<PimMessage.JsonBlock> extractKeyedJsonBlocks(String chunk) {
+        List<PimMessage.JsonBlock> blocks = new ArrayList<PimMessage.JsonBlock>();
+        String request = keyedJsonValue(chunk, "request");
+        if (request != null) {
+            blocks.add(new PimMessage.JsonBlock("Тело запроса", JsonSupport.pretty(request),
+                    JsonSupport.topLevelPairs(request)));
+        }
+        String response = keyedJsonValue(chunk, "odataResponse");
+        if (response == null) {
+            response = keyedJsonValue(chunk, "response");
+        }
+        if (response != null) {
+            blocks.add(new PimMessage.JsonBlock("Тело ответа", JsonSupport.pretty(response),
+                    JsonSupport.topLevelPairs(response)));
+        }
+        return blocks;
+    }
+
+    private static String keyedJsonValue(String chunk, String key) {
+        Matcher km = Pattern.compile("\"" + key + "\"\\s*:").matcher(chunk);
+        if (!km.find()) {
+            return null;
+        }
+        int i = km.end();
+        while (i < chunk.length() && Character.isWhitespace(chunk.charAt(i))) {
+            i++;
+        }
+        if (i >= chunk.length() || (chunk.charAt(i) != '{' && chunk.charAt(i) != '[')) {
+            return null;
+        }
+        List<JsonSupport.Found> found = JsonSupport.findJsonBlocks(chunk.substring(i), 1);
+        return found.isEmpty() ? null : found.get(0).text;
+    }
+
+    /** "headers":{...} JSON object as a header map (secrets masked). */
+    private static Map<String, String> extractJsonHeaders(String chunk) {
+        Map<String, String> out = new LinkedHashMap<String, String>();
+        String headersJson = keyedJsonValue(chunk, "headers");
+        if (headersJson == null) {
+            return out;
+        }
+        for (String[] pair : JsonSupport.topLevelPairs(headersJson)) {
+            String keyLower = pair[0].toLowerCase(Locale.ROOT);
+            String value = pair[1];
+            if (keyLower.contains("token") || keyLower.equals("authorization")
+                    || keyLower.contains("cookie") || keyLower.contains("secret")) {
+                value = "***";
+            }
+            out.put(pair[0], value);
+        }
+        return out;
+    }
+
+    /** Error texts: "value"/"message" strings inside an "error" object, plus odata-style codes. */
+    private static List<String> extractErrorTexts(String chunk) {
+        List<String> out = new ArrayList<String>();
+        String errorJson = keyedJsonValue(chunk, "error");
+        if (errorJson != null) {
+            Matcher vm = Pattern.compile("\"(?:value|message)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+                    .matcher(errorJson);
+            while (vm.find()) {
+                out.add(vm.group(1).replace("\\\"", "\"").replace("\\\\", "\\"));
+            }
+        }
+        return out;
     }
 
     private static String labelFor(String chunk, int jsonStart) {

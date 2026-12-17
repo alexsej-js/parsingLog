@@ -37,10 +37,17 @@ public final class PimMessage {
     private final List<JsonBlock> jsonBlocks;
     private final String rawText;
     private final Set<String> exceptionNames;
+    private final java.util.List<String> errorTexts;
 
     public PimMessage(int index, String timestamp, Integer statusCode, Map<String, String> headers,
                       List<JsonBlock> jsonBlocks, String rawText,
                       Set<String> exceptionNames) {
+        this(index, timestamp, statusCode, headers, jsonBlocks, rawText, exceptionNames, null);
+    }
+
+    public PimMessage(int index, String timestamp, Integer statusCode, Map<String, String> headers,
+                      List<JsonBlock> jsonBlocks, String rawText,
+                      Set<String> exceptionNames, java.util.List<String> errorTexts) {
         this.index = index;
         this.timestamp = timestamp == null ? "" : timestamp;
         this.statusCode = statusCode;
@@ -51,6 +58,8 @@ public final class PimMessage {
         this.rawText = rawText == null ? "" : rawText;
         this.exceptionNames = exceptionNames == null ? Collections.<String>emptySet()
                 : Collections.unmodifiableSet(new LinkedHashSet<String>(exceptionNames));
+        this.errorTexts = errorTexts == null ? Collections.<String>emptyList()
+                : Collections.unmodifiableList(new ArrayList<String>(errorTexts));
     }
 
     public static PimMessage rawOnly(int index, String rawText) {
@@ -64,6 +73,8 @@ public final class PimMessage {
     public List<JsonBlock> getJsonBlocks() { return jsonBlocks; }
     public String getRawText() { return rawText; }
     public Set<String> getExceptionNames() { return exceptionNames; }
+    /** Error message texts found in the message (e.g. odataResponse.error.message.value). */
+    public java.util.List<String> getErrorTexts() { return errorTexts; }
 
     public boolean isErrorStatus() {
         return statusCode != null && statusCode.intValue() >= 400 && statusCode.intValue() <= 599;

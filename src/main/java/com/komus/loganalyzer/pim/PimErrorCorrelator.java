@@ -10,10 +10,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Links PIM messages to main-log error groups. The only link criterion is
- * the same exception type: PIM does not handle orders, so order numbers and
- * the order-error handbook codes never link PIM to the main log, and bare
- * number or time coincidences are deliberately NOT links.
+ * Links PIM messages to main-log error groups. Link criteria: the same
+ * exception type, or the same meaningful error-message text (a whole long
+ * sentence fragment, not common short words). PIM does not handle orders,
+ * so order numbers and the order-error handbook codes never link PIM to
+ * the main log, and bare number or time coincidences are deliberately NOT
+ * links; close time (modulo whole-hour timezone offsets between the UTC
+ * PIM {@code @timestamp} and the local main-log time) only confirms a
+ * text/exception link, never creates one.
  */
 public final class PimErrorCorrelator {
 
@@ -58,6 +62,8 @@ public final class PimErrorCorrelator {
         return out;
     }
 
+    private static final int MIN_FRAGMENT_LENGTH = 40;
+
     private static List<String> linkReasons(ErrorGroup group, PimMessage pim) {
         List<String> reasons = new ArrayList<String>();
         String groupText = groupText(group);
@@ -67,7 +73,83 @@ public final class PimErrorCorrelator {
                 break;
             }
         }
+        String shared = sharedErrorFragment(groupText, pim);
+        if (shared != null) {
+            reasons.add("общий текст ошибки: «" + shared + "»");
+        }
+        if (!reasons.isEmpty() && timesConfirm(group, pim)) {
+            reasons.add("время совпадает (с точностью до часового пояса)");
+        }
         return reasons;
+    }
+
+    /**
+     * A long normalized sentence fragment present in both the PIM error text
+     * (odataResponse.error.message.value, or the raw message as fallback) and
+     * the main-log group text. Short/common fragments never qualify.
+     */
+    private static String sharedErrorFragment(String groupText, PimMessage pim) {
+        String normalizedGroup = normalize(groupText);
+        List<String> sources = pim.getErrorTexts().isEmpty()
+                ? java.util.Collections.singletonList(pim.getRawText())
+                : pim.getErrorTexts();
+        for (String source : sources) {
+            for (String sentence : source.split("(?<=[.!?])\\s+")) {
+                String fragment = normalize(sentence);
+                if (fragment.length() >= MIN_FRAGMENT_LENGTH
+                        && normalizedGroup.contains(fragment)) {
+                    return sentence.trim().length() > 110
+                            ? sentence.trim().substring(0, 110) + "…" : sentence.trim();
+                }
+            }
+            String whole = normalize(source);
+            if (whole.length() >= MIN_FRAGMENT_LENGTH && normalizedGroup.contains(whole)) {
+                return source.trim().length() > 110 ? source.trim().substring(0, 110) + "…" : source.trim();
+            }
+        }
+        return null;
+    }
+
+    private static String normalize(String text) {
+        return text.toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}]+", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    /**
+     * True when both timestamps parse and agree within 5 minutes after
+     * removing a whole-hour timezone offset (PIM logs UTC, main log local).
+     */
+    private static boolean timesConfirm(ErrorGroup group, PimMessage pim) {
+        if (group.getRepresentative() == null) {
+            return false;
+        }
+        java.time.LocalDateTime pimTime = parseTime(pim.getTimestamp());
+        java.time.LocalDateTime mainTime = parseTime(group.getRepresentative().getTimestamp());
+        if (pimTime == null || mainTime == null) {
+            return false;
+        }
+        long diff = Math.abs(java.time.Duration.between(pimTime, mainTime).getSeconds());
+        long mod = diff % 3600;
+        return mod <= 300 || 3600 - mod <= 300;
+    }
+
+    private static java.time.LocalDateTime parseTime(String text) {
+        if (text == null) {
+            return null;
+        }
+        String t = text.trim().replace('/', '-').replace('T', ' ').replaceAll("Z$", "");
+        String[] patterns = {"yyyy-MM-dd HH:mm:ss.SSS", "yyyy-MM-dd HH:mm:ss"};
+        for (String pattern : patterns) {
+            try {
+                return java.time.LocalDateTime.parse(t,
+                        java.time.format.DateTimeFormatter.ofPattern(pattern));
+            } catch (RuntimeException ignored) {
+                // try next pattern
+            }
+        }
+        return null;
     }
 
     private static String groupText(ErrorGroup group) {

@@ -73,4 +73,34 @@ class PimErrorCorrelatorTest {
         assertEquals(1, onlyUntitled.size());
         assertTrue(onlyUntitled.get(0).getGroupSummary().contains("IllegalStateException"));
     }
+
+    @Test
+    void realPimMainPairLinksBySharedErrorText() {
+        // Anonymized live sample: the main log has CannotCreateReferencedItemException
+        // at 12:55:56 local; PIM (ECS JSON) has no exception class, only the same
+        // English error sentence in odataResponse.error.message.value and @timestamp
+        // 09:55:56Z — the same instant in UTC.
+        String pimLine = "{\"@timestamp\":\"2026-12-17T09:55:56.103Z\",\"log.level\": \"INFO\", \"message\":{\"request\":{\"classificationAttribute\":{\"code\":\"99110000\"}},\"headers\":{\"content-type\":\"application/json\"},\"httpStatusCode\":400,\"odataResponse\":{\"error\":{\"code\":\"missing_nav_property\",\"message\":{\"lang\":\"en\",\"value\":\"Item referenced by attribute [classificationAttribute] in [ClassAttributeAssignment] item does not exist in the system. Cannot create referenced item for this attribute because it is not partof or autocreate for the item that it belongs to.\"}}}}}";
+        List<PimMessage> pim = new PimLogParser().parse(pimLine);
+        ErrorGroup main = new ErrorGroup(
+                LogEntry.parsed(0, "ERROR", "CustomODataExceptionAwareErrorCallback",
+                        "2026/12/17 12:55:56.104",
+                        "Handling exception class de.hybris.platform.inboundservices.persistence.CannotCreateReferencedItemException: Item referenced by attribute [classificationAttribute] in [ClassAttributeAssignment] item does not exist in the system. Cannot create referenced item for this attribute because it is not partof or autocreate for the item that it belongs to."),
+                1, "Исключение CannotCreateReferencedItemException: Item referenced by attribute [classificationAttribute] in [ClassAttributeAssignment] item does not exist in the system.",
+                Collections.<String>emptyList(), Criticality.HIGH, "",
+                Collections.<ErrorCodeMatch>emptyList());
+
+        List<PimErrorCorrelator.Correlation> links = PimErrorCorrelator.correlate(
+                Arrays.asList(main), pim);
+        assertEquals(1, links.size());
+        assertTrue(links.get(0).getReasons().toString().contains("общий текст ошибки"),
+                links.get(0).getReasons().toString());
+        assertTrue(links.get(0).getReasons().toString().contains("время совпадает"),
+                links.get(0).getReasons().toString());
+
+        // Close time alone (same instant, different error text) must not link.
+        List<PimMessage> other = new PimLogParser().parse(
+                "{\"@timestamp\":\"2026-12-17T09:55:56.500Z\",\"message\":{\"httpStatusCode\":400,\"odataResponse\":{\"error\":{\"message\":{\"value\":\"Completely different validation problem happened here.\"}}}}}");
+        assertTrue(PimErrorCorrelator.correlate(Arrays.asList(main), other).isEmpty());
+    }
 }
