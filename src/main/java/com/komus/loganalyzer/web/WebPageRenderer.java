@@ -231,7 +231,11 @@ public final class WebPageRenderer {
                 .append(" (уникальных: ").append(r.getErrorGroups().size()).append(')')
                 .append(" · Заказы/корзины: ").append(r.getOrderCartLogs().size())
                 .append(" (уникальных ID: ").append(r.getUniqueOrderCartIdCount()).append(")</p>");
-        h.append("<div class=\"actions\"><a class=\"btn btn-primary\" href=\"/download\">Скачать error_logs_*.txt</a></div>");
+        h.append("<div class=\"actions\"><a class=\"btn btn-primary\" href=\"/download\">Скачать error_logs_*.txt</a>");
+        if (r.hasRawLog()) {
+            h.append("<a class=\"btn btn-ghost\" href=\"/download-raw\">Скачать исходный лог (.log)</a>");
+        }
+        h.append("</div>");
 
         h.append("<h3>Ошибки</h3>");
         if (r.getErrorGroups().isEmpty()) {

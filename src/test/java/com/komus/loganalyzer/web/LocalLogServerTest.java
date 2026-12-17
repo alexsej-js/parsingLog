@@ -107,6 +107,44 @@ class LocalLogServerTest {
     }
 
     @Test
+    void rawLogDownloadIsByteForByteAndSessionBound() throws Exception {
+        // no session -> refusal
+        Resp anon = http("GET", "/download-raw", null, null, null);
+        assertEquals(404, anon.code);
+
+        Resp parsed = http("POST", "/parse", formBody(PASSWORD), null, null);
+        assertEquals(200, parsed.code);
+        assertTrue(parsed.body.contains("Скачать исходный лог"));
+        String cookie = cookieOf(parsed);
+
+        Resp raw = http("GET", "/download-raw", null, cookie, null);
+        assertEquals(200, raw.code);
+        assertEquals(LOG, raw.body);
+        assertFalse(raw.body.contains(PASSWORD));
+        assertEquals("raw_console_TEST_20260804_tail100.log",
+                filenameOf(header(raw, "Content-Disposition")));
+
+        // file name is built from stand/date/tail only
+        assertTrue(LocalLogServer.rawLogFileName(
+                new com.komus.loganalyzer.service.LogAnalysisService().analyze(LOG,
+                        com.komus.loganalyzer.config.AppConfig.builder()
+                                .standCode("1.0").hacUrl("https://example/hac")
+                                .username("u").password("p").tailLines(5000)
+                                .logDate("20261217").build(), true, true))
+                .equals("raw_console_1.0_20261217_tail5000.log"));
+
+        http("POST", "/logout", "", cookie, null);
+        Resp afterLogout = http("GET", "/download-raw", null, cookie, null);
+        assertEquals(404, afterLogout.code);
+    }
+
+    private static String filenameOf(String contentDisposition) {
+        int start = contentDisposition.indexOf("filename=\"");
+        int end = contentDisposition.indexOf('"', start + 10);
+        return contentDisposition.substring(start + 10, end);
+    }
+
+    @Test
     void unauthorizedShowsHumanErrorAndNoPassword() throws Exception {
         stubMode = 1;
         Resp r = http("POST", "/parse", formBody(PASSWORD), null, null);
