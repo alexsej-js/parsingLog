@@ -205,9 +205,8 @@ public final class WebPageRenderer {
         if (!r.getPimError().isEmpty()) {
             String pimError = r.getPimError();
             if (pimError.contains("outputText is empty")) {
-                h.append("<p class=\"empty\">PIM-лог за выбранную дату пуст или файл pim-")
-                        .append(esc(r.getLogDate()))
-                        .append(".log отсутствует на стенде. Основной результат выше получен как обычно.</p>");
+                h.append("<p class=\"empty\">PIM-лог за выбранную дату пуст или файл PIM-лога "
+                        + "отсутствует на стенде. Основной результат выше получен как обычно.</p>");
             } else if (pimError.contains("HAC HTTP 401") || pimError.contains("HAC HTTP 403")) {
                 h.append("<p class=\"empty\">PIM-лог не получен: HAC отклонил запрос (401/403). "
                         + "Основной результат выше получен как обычно.</p>");

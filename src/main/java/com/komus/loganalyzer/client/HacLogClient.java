@@ -111,7 +111,23 @@ public final class HacLogClient {
     }
 
     static String buildPimScript(String logDate) {
+        // "Today" is the same reference the app uses for the default log date
+        // (AppConfig: LocalDate.now()), not a second clock.
+        return buildPimScript(logDate, java.time.LocalDate.now());
+    }
+
+    /**
+     * Today's PIM log is the rolling {@code pim-current-day.log}; any other date
+     * uses the dated {@code pim-yyyyMMdd.log}. The user date is strictly validated
+     * first and is not substituted into the current-day script at all.
+     */
+    static String buildPimScript(String logDate, java.time.LocalDate today) {
         validateLogDate(logDate);
+        String todayText = today.format(java.time.format.DateTimeFormatter.ofPattern("uuuuMMdd"));
+        if (logDate.equals(todayText)) {
+            return "println \"tail -n " + PIM_TAIL_LINES
+                    + " ../../../../log/integration/pim/pim-current-day.log\".execute().text";
+        }
         return "println \"tail -n " + PIM_TAIL_LINES
                 + " ../../../../log/integration/pim/pim-" + logDate + ".log\".execute().text";
     }
