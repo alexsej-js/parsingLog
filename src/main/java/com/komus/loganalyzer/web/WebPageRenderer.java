@@ -88,6 +88,10 @@ public final class WebPageRenderer {
             + "table.pim-table th,table.pim-table td{border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top;font-size:.86rem;word-break:break-word}"
             + "table.pim-table thead th{background:var(--accent-soft);position:sticky;top:0;z-index:1}"
             + "table.pim-table tr.pim-err{background:#fdf3f2}table.pim-table td details{min-width:180px}"
+            + "details.accordion{margin-top:16px;border:1px solid var(--border);border-radius:10px;padding:10px 14px;background:#fff}"
+            + "details.accordion.card{padding:10px 14px}summary.accordion-head{cursor:pointer;font-size:1.08rem;font-weight:700;list-style-position:outside;padding:4px 0}"
+            + "details.accordion[open]>summary.accordion-head{margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:8px}"
+            + "summary.accordion-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
             + ".pim-scroll{overflow:auto;max-height:560px;border:1px solid var(--border);border-radius:8px;margin:10px 0}"
             + "table.pim-table th:nth-child(1),table.pim-table td:nth-child(1){min-width:132px}"
             + "table.pim-table th:nth-child(2),table.pim-table td:nth-child(2){min-width:92px}table.pim-table th:nth-child(3),table.pim-table td:nth-child(3){min-width:92px}"
@@ -216,7 +220,22 @@ public final class WebPageRenderer {
     }
 
     private static void appendPimSection(StringBuilder h, LogAnalysisResult r) {
-        h.append("<section class=\"card\" aria-labelledby=\"pimTitle\"><h2 id=\"pimTitle\">Логи PIM</h2>");
+        String pimBadge;
+        if (!r.getPimError().isEmpty()) {
+            pimBadge = "не получен";
+        } else if (r.hasPimLog()) {
+            int pimCount;
+            try {
+                pimCount = new com.komus.loganalyzer.pim.PimLogParser().parse(r.getPimLogText()).size();
+            } catch (RuntimeException e) {
+                pimCount = -1;
+            }
+            pimBadge = pimCount >= 0 ? pimCount + " сообщений" : "получен";
+        } else {
+            pimBadge = "не запрашивался";
+        }
+        h.append("<details class=\"accordion card\"><summary class=\"accordion-head\" id=\"pimTitle\">Логи PIM ")
+                .append("<span class=\"badge\">").append(esc(pimBadge)).append("</span></summary>");
         if (!r.getPimError().isEmpty()) {
             String pimError = r.getPimError();
             if (pimError.contains("outputText is empty")) {
@@ -235,7 +254,7 @@ public final class WebPageRenderer {
         } else {
             h.append("<p class=\"empty\">PIM-лог в этом запуске не запрашивался.</p>");
         }
-        h.append("</section>");
+        h.append("</details>");
     }
 
     private static void appendStructuredPim(StringBuilder h, LogAnalysisResult r) {
@@ -444,7 +463,9 @@ public final class WebPageRenderer {
         }
         h.append("</div>");
 
-        h.append("<h3>Ошибки</h3>");
+        h.append("<details class=\"accordion\" open><summary class=\"accordion-head\">Ошибки ")
+                .append("<span class=\"badge\">").append(r.getErrorGroups().size()).append(" групп · ")
+                .append(r.getErrorOccurrences()).append(" вхождений</span></summary>");
         if (r.getErrorGroups().isEmpty()) {
             h.append("<p class=\"empty\">Ошибок не найдено.</p>");
         } else {
@@ -482,7 +503,20 @@ public final class WebPageRenderer {
             }
         }
 
-        h.append("<h3>Заказы и корзины</h3>");
+        h.append("</details>");
+        int orderCount = 0;
+        int cartCount = 0;
+        for (OrderCartLogEntry oce : r.getOrderCartLogs()) {
+            if (oce.getKind() == com.komus.loganalyzer.model.OrderCartKind.ORDER) {
+                orderCount++;
+            } else if (oce.getKind() == com.komus.loganalyzer.model.OrderCartKind.CART) {
+                cartCount++;
+            }
+        }
+        h.append("<details class=\"accordion\"><summary class=\"accordion-head\">Заказы и корзины ")
+                .append("<span class=\"badge\">").append(r.getOrderCartLogs().size()).append(" записей · заказов: ")
+                .append(orderCount).append(" · корзин: ").append(cartCount)
+                .append(" · уникальных ID: ").append(r.getUniqueOrderCartIdCount()).append("</span></summary>");
         if (r.getOrderCartLogs().isEmpty()) {
             h.append("<p class=\"empty\">Записей не найдено.</p>");
         } else {
@@ -509,6 +543,7 @@ public final class WebPageRenderer {
                         .append(" — полностью в скачанном отчёте.</p>");
             }
         }
+        h.append("</details>");
         h.append("</section>");
     }
 
