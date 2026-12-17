@@ -42,6 +42,10 @@ class PimTableRenderTest {
         assertTrue(body.indexOf("12:05:00") < body.indexOf("12:03:00"));
         assertTrue(body.indexOf("12:03:00") < body.indexOf("12:00:01"));
         assertTrue(html.contains("Ошибка/исключение из основного лога"));
+        assertTrue(html.contains("class=\"pim-scroll\"")); // horizontal+vertical scroll wrapper
+        assertTrue(html.contains(".pim-scroll{overflow:auto"));
+        assertTrue(html.contains("position:sticky")); // sticky table header
+        assertTrue(html.contains(".page{max-width:1440px")); // wider working block
         // No correlations in this fixture: the error column shows a dash.
         assertTrue(body.contains("<td>—</td>"));
     }
