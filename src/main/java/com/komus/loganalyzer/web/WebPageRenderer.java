@@ -36,7 +36,7 @@ public final class WebPageRenderer {
             + "--radius:14px;--focus:#f9ab00}"
             + "*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;"
             + "background:var(--bg);color:var(--ink);line-height:1.5}"
-            + ".page{max-width:980px;margin:0 auto;padding:28px 18px 48px}"
+            + ".page{max-width:1440px;margin:0 auto;padding:28px 18px 48px}"
             + "header.hero{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:6px}"
             + "h1{font-size:1.7rem;margin:0;letter-spacing:-.02em}.badge{font-size:.78rem;font-weight:700;color:var(--accent);"
             + "border:1.5px solid var(--accent);border-radius:999px;padding:2px 10px;background:#e8effc}"
@@ -84,6 +84,15 @@ public final class WebPageRenderer {
             + ".pim-msg{border:1px solid var(--border);border-left:4px solid var(--border);border-radius:8px;padding:10px 12px;margin:10px 0}"
             + ".pim-msg.err{border-left-color:#b3261e;background:#fdf3f2}"
             + ".pim-msg h3{margin:0 0 6px;font-size:.95rem}table.kv{border-collapse:collapse;margin:6px 0 10px;max-width:100%}"
+            + "table.pim-table{border-collapse:collapse;width:100%;min-width:1080px;margin:0}"
+            + "table.pim-table th,table.pim-table td{border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top;font-size:.86rem;word-break:break-word}"
+            + "table.pim-table thead th{background:var(--accent-soft);position:sticky;top:0;z-index:1}"
+            + "table.pim-table tr.pim-err{background:#fdf3f2}table.pim-table td details{min-width:180px}"
+            + ".pim-scroll{overflow:auto;max-height:560px;border:1px solid var(--border);border-radius:8px;margin:10px 0}"
+            + "table.pim-table th:nth-child(1),table.pim-table td:nth-child(1){min-width:132px}"
+            + "table.pim-table th:nth-child(2),table.pim-table td:nth-child(2){min-width:92px}table.pim-table th:nth-child(3),table.pim-table td:nth-child(3){min-width:92px}"
+            + "table.pim-table th:nth-child(4),table.pim-table td:nth-child(4){min-width:220px}table.pim-table th:nth-child(5),table.pim-table td:nth-child(5){min-width:260px}"
+            + "table.pim-table th:nth-child(6),table.pim-table td:nth-child(6){min-width:200px}"
             + "table.kv th,table.kv td{border:1px solid var(--border);padding:3px 8px;text-align:left;vertical-align:top;font-size:.85rem;word-break:break-word}"
             + "table.kv th{background:var(--accent-soft);font-weight:600;white-space:nowrap}.corr{background:#fff8e1;border:1px solid #f9ab00;border-radius:8px;padding:8px 12px;margin:10px 0}"
             + ".stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfcfe}"
@@ -277,7 +286,8 @@ public final class WebPageRenderer {
                 .append(". Строки — от свежих к старым. Связь с основным логом ищем по одинаковому ")
                 .append("типу исключения или общему тексту ошибки: PIM не работает с заказами, поэтому ")
                 .append("числа, HTTP-статусы и совпадения только по времени связью не считаются.</p>");
-        h.append("<table class=\"pim-table\"><caption class=\"hint\">Запросы PIM: одна строка — один запрос</caption><thead><tr>")
+        h.append("<div class=\"pim-scroll\" tabindex=\"0\" aria-label=\"Таблица запросов PIM\">")
+                .append("<table class=\"pim-table\"><caption class=\"hint\">Запросы PIM: одна строка — один запрос</caption><thead><tr>")
                 .append("<th scope=\"col\">Время</th><th scope=\"col\">Статус</th>")
                 .append("<th scope=\"col\">Метод</th><th scope=\"col\">Запрос</th>")
                 .append("<th scope=\"col\">Ошибка/исключение из основного лога</th>")
@@ -290,7 +300,7 @@ public final class WebPageRenderer {
             }
             appendPimRow(h, m, byPim.get(Integer.valueOf(m.getIndex())));
         }
-        h.append("</tbody></table>");
+        h.append("</tbody></table></div>");
         h.append("<details><summary>Показать исходный PIM-лог целиком</summary>")
                 .append("<pre tabindex=\"0\" aria-label=\"Исходный лог PIM\">")
                 .append(esc(r.getPimLogText())).append("</pre></details>");
