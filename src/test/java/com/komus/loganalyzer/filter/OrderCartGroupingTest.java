@@ -80,6 +80,7 @@ class OrderCartGroupingTest {
         assertTrue(html.contains("Не дошла до заказа"));
         assertTrue(html.contains("Код 3031:"));
         assertTrue(html.contains("корзин без заказа: 1"));
+        assertFalse(html.contains("эвристика по этому фрагменту")); // explanatory note removed (AL-23)
 
         assertTrue(result.getReportText().contains("НЕ ДОШЛА ДО ЗАКАЗА"));
         assertTrue(result.getReportText().contains("Код 3031:"));
