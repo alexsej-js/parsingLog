@@ -57,7 +57,10 @@ public final class OrderCartFilter {
             }
             List<String> ids = extractIds(text);
             OrderCartKind kind = classify(text);
-            result.add(new OrderCartLogEntry(entry, kind, ids));
+            // Codes are decoded only for lines already selected as order/cart:
+            // a bare code never makes a line order-related by itself.
+            result.add(new OrderCartLogEntry(entry, kind, ids,
+                    com.komus.loganalyzer.reference.OrderErrorCodes.defaults().findIn(text)));
         }
 
         result.sort(new Comparator<OrderCartLogEntry>() {

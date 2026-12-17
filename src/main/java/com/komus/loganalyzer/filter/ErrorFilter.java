@@ -230,10 +230,16 @@ public final class ErrorFilter {
         for (Map.Entry<String, MutableGroup> e : groups.entrySet()) {
             com.komus.loganalyzer.model.LogIncident rep = representatives.get(e.getKey());
             int count = e.getValue().count;
+            java.util.List<com.komus.loganalyzer.reference.ErrorCodeMatch> codeMatches =
+                    com.komus.loganalyzer.reference.OrderErrorCodes.defaults().findIn(incidentText(rep));
+            java.util.List<Integer> codes = new java.util.ArrayList<Integer>();
+            for (com.komus.loganalyzer.reference.ErrorCodeMatch match : codeMatches) {
+                codes.add(match.getCode());
+            }
             result.add(new ErrorGroup(rep.getHead(), count,
                     rep.getRootCause(), rep.getContextLines(),
-                    CriticalityClassifier.classify(rep.getHead(), rep.getRootCause(), count),
-                    IncidentExplainer.explain(rep)));
+                    CriticalityClassifier.classify(rep.getHead(), rep.getRootCause(), count, codes),
+                    IncidentExplainer.explain(rep), codeMatches));
         }
         // Critical first; the sort is stable, so newest-first order holds inside a level.
         result.sort(new Comparator<ErrorGroup>() {
@@ -243,6 +249,17 @@ public final class ErrorFilter {
             }
         });
         return result;
+    }
+
+    private static String incidentText(com.komus.loganalyzer.model.LogIncident incident) {
+        StringBuilder sb = new StringBuilder(incident.getHead().getMessage());
+        for (String line : incident.getContextLines()) {
+            sb.append(' ').append(line);
+        }
+        if (!incident.getRootCause().isEmpty()) {
+            sb.append(' ').append(incident.getRootCause());
+        }
+        return sb.toString();
     }
 
     static String incidentKey(com.komus.loganalyzer.model.LogIncident incident) {

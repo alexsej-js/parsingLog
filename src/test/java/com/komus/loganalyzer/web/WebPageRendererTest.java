@@ -89,6 +89,18 @@ class WebPageRendererTest {
     }
 
     @Test
+    void orderErrorCodeDecodingShowsInUi() {
+        AppConfig config = AppConfig.builder()
+                .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")
+                .username("alice").password("pw").tailLines(100).logDate("20260804").build();
+        LogAnalysisResult result = new LogAnalysisService().analyze(
+                "ERROR | OrderService | t | 2026-08-04 12:00:01.123 | Заказ заблокирован, код 3031",
+                config, true, true);
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), result, "alice", null, null, false);
+        assertTrue(html.contains("Код 3031: Заказ заблокирован"));
+    }
+
+    @Test
     void errorAndInfoHaveAlertRoles() {
         String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null,
                 "Что-то пошло не так", "Готово", true);

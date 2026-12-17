@@ -260,6 +260,9 @@ public final class WebPageRenderer {
                 if (!g.getExplanation().isEmpty()) {
                     h.append("    Что произошло: ").append(esc(g.getExplanation())).append('\n');
                 }
+                for (com.komus.loganalyzer.reference.ErrorCodeMatch match : g.getCodeMatches()) {
+                    h.append("    ").append(esc(match.format())).append('\n');
+                }
                 if (!g.getRootCause().isEmpty()) {
                     h.append("    Первопричина: ").append(esc(g.getRootCause())).append('\n');
                 }
@@ -288,6 +291,9 @@ public final class WebPageRenderer {
                 h.append(esc(e.getTimestamp())).append(" | ").append(esc(e.getLevel()))
                         .append(" | ").append(esc(e.getLogger())).append(" | ")
                         .append(esc(e.getMessage())).append('\n');
+                for (com.komus.loganalyzer.reference.ErrorCodeMatch match : oce.getCodeMatches()) {
+                    h.append("    ").append(esc(match.format())).append('\n');
+                }
             }
             h.append("</pre>");
             if (r.getOrderCartLogs().size() > PREVIEW_LIMIT) {

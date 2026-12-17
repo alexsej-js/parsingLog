@@ -11,6 +11,7 @@ public final class ErrorGroup {
     private final java.util.List<String> contextLines;
     private final Criticality criticality;
     private final String explanation;
+    private final java.util.List<com.komus.loganalyzer.reference.ErrorCodeMatch> codeMatches;
 
     public ErrorGroup(LogEntry representative, int count) {
         this(representative, count, "", null);
@@ -32,6 +33,25 @@ public final class ErrorGroup {
                 : java.util.Collections.unmodifiableList(new java.util.ArrayList<String>(contextLines));
         this.criticality = criticality == null ? Criticality.NORMAL : criticality;
         this.explanation = explanation == null ? "" : explanation;
+        this.codeMatches = java.util.Collections.emptyList();
+    }
+
+    public ErrorGroup(LogEntry representative, int count, String rootCause,
+                      java.util.List<String> contextLines,
+                      Criticality criticality, String explanation,
+                      java.util.List<com.komus.loganalyzer.reference.ErrorCodeMatch> codeMatches) {
+        this.representative = representative;
+        this.count = count;
+        this.rootCause = rootCause == null ? "" : rootCause;
+        this.contextLines = contextLines == null
+                ? java.util.Collections.<String>emptyList()
+                : java.util.Collections.unmodifiableList(new java.util.ArrayList<String>(contextLines));
+        this.criticality = criticality == null ? Criticality.NORMAL : criticality;
+        this.explanation = explanation == null ? "" : explanation;
+        this.codeMatches = codeMatches == null
+                ? java.util.Collections.<com.komus.loganalyzer.reference.ErrorCodeMatch>emptyList()
+                : java.util.Collections.unmodifiableList(
+                        new java.util.ArrayList<com.komus.loganalyzer.reference.ErrorCodeMatch>(codeMatches));
     }
 
     public LogEntry getRepresentative() {
@@ -59,5 +79,10 @@ public final class ErrorGroup {
     /** Short human-readable Russian explanation of the group, if computed. */
     public String getExplanation() {
         return explanation;
+    }
+
+    /** Handbook order error codes recognized in the representative incident. */
+    public java.util.List<com.komus.loganalyzer.reference.ErrorCodeMatch> getCodeMatches() {
+        return codeMatches;
     }
 }
