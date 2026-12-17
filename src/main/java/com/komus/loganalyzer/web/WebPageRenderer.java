@@ -257,51 +257,112 @@ public final class WebPageRenderer {
             }
             list.add(c);
         }
+        // Newest first; messages without a parseable time go last, original order kept inside ties.
+        java.util.List<com.komus.loganalyzer.pim.PimMessage> sorted =
+                new java.util.ArrayList<com.komus.loganalyzer.pim.PimMessage>(messages);
+        sorted.sort(new java.util.Comparator<com.komus.loganalyzer.pim.PimMessage>() {
+            @Override public int compare(com.komus.loganalyzer.pim.PimMessage a,
+                                         com.komus.loganalyzer.pim.PimMessage b) {
+                java.time.LocalDateTime ta = pimTime(a.getTimestamp());
+                java.time.LocalDateTime tb = pimTime(b.getTimestamp());
+                if (ta == null && tb == null) { return 0; }
+                if (ta == null) { return 1; }
+                if (tb == null) { return -1; }
+                return tb.compareTo(ta);
+            }
+        });
         h.append("<p class=\"meta\">Сообщений PIM: ").append(messages.size())
                 .append(", с ошибочным статусом (4xx/5xx): ").append(errorStatuses)
-                .append(". Связь с основным логом ищем по одинаковому типу исключения или общему тексту ошибки: ")
-                .append("PIM не работает с заказами, поэтому числа, HTTP-статусы и совпадения только по времени связью не считаются.</p>");
-        if (!correlations.isEmpty()) {
-            h.append("<div class=\"corr\" role=\"note\"><strong>Совпадающие ошибки (основной лог ↔ PIM): ")
-                    .append(correlations.size()).append("</strong><ul>");
-            for (com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation c : correlations) {
-                h.append("<li>PIM #").append(c.getPimIndex());
-                if (c.getPimStatus() != null) {
-                    h.append(" (HTTP ").append(c.getPimStatus()).append(")");
-                }
-                h.append(" ↔ «").append(esc(c.getGroupSummary())).append("» — ")
-                        .append(esc(String.join("; ", c.getReasons()))).append("</li>");
-            }
-            h.append("</ul></div>");
-        }
+                .append(", связанных с основным логом: ").append(byPim.size())
+                .append(". Строки — от свежих к старым. Связь с основным логом ищем по одинаковому ")
+                .append("типу исключения или общему тексту ошибки: PIM не работает с заказами, поэтому ")
+                .append("числа, HTTP-статусы и совпадения только по времени связью не считаются.</p>");
+        h.append("<table class=\"pim-table\"><caption class=\"hint\">Запросы PIM: одна строка — один запрос</caption><thead><tr>")
+                .append("<th scope=\"col\">Время</th><th scope=\"col\">Статус</th>")
+                .append("<th scope=\"col\">Метод</th><th scope=\"col\">Запрос</th>")
+                .append("<th scope=\"col\">Ошибка/исключение из основного лога</th>")
+                .append("<th scope=\"col\">Детали</th></tr></thead><tbody>");
         int shown = 0;
-        for (com.komus.loganalyzer.pim.PimMessage m : messages) {
+        for (com.komus.loganalyzer.pim.PimMessage m : sorted) {
             if (++shown > 100) {
-                h.append("<p class=\"empty\">Показаны первые 100 сообщений; остальные — в исходном тексте ниже.</p>");
+                h.append("<tr><td colspan=\"6\">Показаны первые 100 свежих сообщений; остальные — в исходном тексте ниже.</td></tr>");
                 break;
             }
-            appendPimMessage(h, m, byPim.get(Integer.valueOf(m.getIndex())));
+            appendPimRow(h, m, byPim.get(Integer.valueOf(m.getIndex())));
         }
+        h.append("</tbody></table>");
         h.append("<details><summary>Показать исходный PIM-лог целиком</summary>")
                 .append("<pre tabindex=\"0\" aria-label=\"Исходный лог PIM\">")
                 .append(esc(r.getPimLogText())).append("</pre></details>");
     }
 
-    private static void appendPimMessage(StringBuilder h, com.komus.loganalyzer.pim.PimMessage m,
+    private static java.time.LocalDateTime pimTime(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            return null;
+        }
+        String t = text.trim().replace('/', '-').replace('T', ' ').replaceAll("Z$", "");
+        String[] patterns = {"yyyy-MM-dd HH:mm:ss.SSS", "yyyy-MM-dd HH:mm:ss"};
+        for (String pattern : patterns) {
+            try {
+                return java.time.LocalDateTime.parse(t,
+                        java.time.format.DateTimeFormatter.ofPattern(pattern));
+            } catch (RuntimeException ignored) {
+                // try next pattern
+            }
+        }
+        return null;
+    }
+
+    private static String pimBrief(com.komus.loganalyzer.pim.PimMessage m) {
+        for (com.komus.loganalyzer.pim.PimMessage.JsonBlock block : m.getJsonBlocks()) {
+            if (!block.getTopLevelPairs().isEmpty()) {
+                String[] pair = block.getTopLevelPairs().get(0);
+                String brief = pair[0] + ": " + pair[1];
+                return brief.length() > 80 ? brief.substring(0, 80) + "…" : brief;
+            }
+        }
+        for (String line : m.getRawText().split("\n")) {
+            if (!line.trim().isEmpty()) {
+                String brief = line.trim();
+                return brief.length() > 80 ? brief.substring(0, 80) + "…" : brief;
+            }
+        }
+        return "—";
+    }
+
+    private static void appendPimRow(StringBuilder h, com.komus.loganalyzer.pim.PimMessage m,
             java.util.List<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation> links) {
-        h.append("<article class=\"pim-msg").append(m.isErrorStatus() ? " err" : "").append("\">");
-        h.append("<h3>PIM #").append(m.getIndex());
-        if (!m.getTimestamp().isEmpty()) {
-            h.append(" · ").append(esc(m.getTimestamp()));
-        }
+        h.append("<tr").append(m.isErrorStatus() ? " class=\"pim-err\"" : "").append(">");
+        h.append("<td>").append(m.getTimestamp().isEmpty() ? "—" : esc(m.getTimestamp()))
+                .append("<br><span class=\"hint\">#").append(m.getIndex()).append("</span></td>");
+        h.append("<td>");
         if (m.getStatusCode() != null) {
-            h.append(" <span class=\"badge ").append(m.isErrorStatus() ? "badge-status-err" : "badge-status-ok")
+            h.append("<span class=\"badge ").append(m.isErrorStatus() ? "badge-status-err" : "badge-status-ok")
                     .append("\">HTTP ").append(m.getStatusCode()).append("</span>");
+        } else {
+            h.append("—");
         }
-        if (links != null && !links.isEmpty()) {
-            h.append(" <span class=\"badge badge-high\">та же ошибка в основном логе</span>");
+        h.append("</td>");
+        String method = m.getMethod();
+        if (!m.getDirection().isEmpty()) {
+            method = method.isEmpty() ? m.getDirection() : method + " · " + m.getDirection();
         }
-        h.append("</h3>");
+        h.append("<td>").append(method.isEmpty() ? "—" : esc(method)).append("</td>");
+        h.append("<td>").append(esc(pimBrief(m))).append("</td>");
+        h.append("<td>");
+        if (links == null || links.isEmpty()) {
+            h.append("—");
+        } else {
+            com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation first = links.get(0);
+            h.append("<span class=\"badge badge-high\">есть в основном логе</span> ")
+                    .append(esc(first.getGroupSummary()));
+            if (links.size() > 1) {
+                h.append(" <span class=\"hint\">(ещё ").append(links.size() - 1).append(")</span>");
+            }
+            h.append("<br><span class=\"hint\">").append(esc(String.join("; ", first.getReasons()))).append("</span>");
+        }
+        h.append("</td>");
+        h.append("<td><details><summary>Детали</summary>");
         if (!m.getHeaders().isEmpty()) {
             h.append("<table class=\"kv\" aria-label=\"Заголовки\"><caption>Заголовки</caption>");
             for (java.util.Map.Entry<String, String> e : m.getHeaders().entrySet()) {
@@ -332,7 +393,7 @@ public final class WebPageRenderer {
                         .append("» (").append(esc(String.join("; ", c.getReasons()))).append(")</p>");
             }
         }
-        h.append("</article>");
+        h.append("</details></td></tr>");
     }
 
     private static void appendResult(StringBuilder h, LogAnalysisResult r, String username) {

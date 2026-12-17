@@ -38,6 +38,8 @@ public final class PimMessage {
     private final String rawText;
     private final Set<String> exceptionNames;
     private final java.util.List<String> errorTexts;
+    private String method;
+    private String direction;
 
     public PimMessage(int index, String timestamp, Integer statusCode, Map<String, String> headers,
                       List<JsonBlock> jsonBlocks, String rawText,
@@ -60,6 +62,16 @@ public final class PimMessage {
                 : Collections.unmodifiableSet(new LinkedHashSet<String>(exceptionNames));
         this.errorTexts = errorTexts == null ? Collections.<String>emptyList()
                 : Collections.unmodifiableList(new ArrayList<String>(errorTexts));
+        this.method = "";
+        this.direction = "";
+    }
+
+    public PimMessage withMethodDirection(String method, String direction) {
+        PimMessage copy = new PimMessage(index, timestamp, statusCode, headers, jsonBlocks,
+                rawText, exceptionNames, errorTexts);
+        copy.method = method == null ? "" : method;
+        copy.direction = direction == null ? "" : direction;
+        return copy;
     }
 
     public static PimMessage rawOnly(int index, String rawText) {
@@ -75,6 +87,8 @@ public final class PimMessage {
     public Set<String> getExceptionNames() { return exceptionNames; }
     /** Error message texts found in the message (e.g. odataResponse.error.message.value). */
     public java.util.List<String> getErrorTexts() { return errorTexts; }
+    public String getMethod() { return method == null ? "" : method; }
+    public String getDirection() { return direction == null ? "" : direction; }
 
     public boolean isErrorStatus() {
         return statusCode != null && statusCode.intValue() >= 400 && statusCode.intValue() <= 599;

@@ -34,6 +34,9 @@ public final class PimLogParser {
     };
     private static final Pattern HEADER_LINE = Pattern.compile("^([A-Za-z][A-Za-z0-9-]{1,40}):\\s+(\\S.*)$");
     private static final Pattern EXCEPTION = Pattern.compile("([A-Za-z_$][\\w.$]*?(?:Exception|Error))\\b");
+    private static final Pattern METHOD_JSON = Pattern.compile("\"httpMethod\"\\s*:\\s*\"([A-Za-z]+)\"");
+    private static final Pattern DIRECTION_JSON = Pattern.compile("\"direction\"\\s*:\\s*\"([A-Za-z]+)\"");
+    private static final Pattern METHOD_TEXT = Pattern.compile("\\b(GET|POST|PUT|PATCH|DELETE)\\b");
     private static final Set<String> KNOWN_HEADERS = new LinkedHashSet<String>();
 
     static {
@@ -132,8 +135,23 @@ public final class PimLogParser {
             int dot = fq.lastIndexOf('.');
             exceptions.add(dot >= 0 ? fq.substring(dot + 1) : fq);
         }
+        String method = "";
+        Matcher mm = METHOD_JSON.matcher(chunk);
+        if (mm.find()) {
+            method = mm.group(1).toUpperCase(Locale.ROOT);
+        } else {
+            Matcher tm = METHOD_TEXT.matcher(chunk);
+            if (tm.find()) {
+                method = tm.group(1);
+            }
+        }
+        String direction = "";
+        Matcher dm = DIRECTION_JSON.matcher(chunk);
+        if (dm.find()) {
+            direction = dm.group(1).toUpperCase(Locale.ROOT);
+        }
         return new PimMessage(index, timestamp, status, headers, blocks, chunk, exceptions,
-                extractErrorTexts(chunk));
+                extractErrorTexts(chunk)).withMethodDirection(method, direction);
     }
 
     /** "request" / "odataResponse" (or "response") JSON values as labelled blocks (ECS-style PIM). */
