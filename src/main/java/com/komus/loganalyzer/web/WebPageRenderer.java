@@ -80,6 +80,12 @@ public final class WebPageRenderer {
             + ".stat-critical{border-color:#b3261e;background:#fdeceb}.stat-critical b{color:#b3261e}"
             + ".badge{display:inline-block;padding:1px 9px;border-radius:999px;font-weight:700;font-size:.78rem;vertical-align:2px}"
             + ".badge-critical{background:#b3261e;color:#fff}.badge-high{background:#f9ab00;color:#3a2a00}"
+            + ".badge-status-ok{background:#e6f4ea;color:#185c2e}.badge-status-err{background:#b3261e;color:#fff}"
+            + ".pim-msg{border:1px solid var(--border);border-left:4px solid var(--border);border-radius:8px;padding:10px 12px;margin:10px 0}"
+            + ".pim-msg.err{border-left-color:#b3261e;background:#fdf3f2}"
+            + ".pim-msg h3{margin:0 0 6px;font-size:.95rem}table.kv{border-collapse:collapse;margin:6px 0 10px;max-width:100%}"
+            + "table.kv th,table.kv td{border:1px solid var(--border);padding:3px 8px;text-align:left;vertical-align:top;font-size:.85rem;word-break:break-word}"
+            + "table.kv th{background:var(--accent-soft);font-weight:600;white-space:nowrap}.corr{background:#fff8e1;border:1px solid #f9ab00;border-radius:8px;padding:8px 12px;margin:10px 0}"
             + ".stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfcfe}"
             + ".stat b{display:block;font-size:1.45rem;line-height:1.15}.stat span{color:var(--muted);font-size:.86rem}"
             + ".meta{color:var(--muted);margin:0}.meta strong{color:var(--ink)}"
@@ -216,16 +222,117 @@ public final class WebPageRenderer {
                         .append(". Основной результат выше получен как обычно.</p>");
             }
         } else if (r.hasPimLog()) {
-            h.append("<p class=\"meta\">Исходный PIM-лог (tail ")
-                    .append(com.komus.loganalyzer.client.HacLogClient.PIM_TAIL_LINES)
-                    .append("), как получен со стенда, без анализа ошибок и заказов:</p>")
-                    .append("<pre tabindex=\"0\" aria-label=\"Логи PIM\">")
-                    .append(esc(r.getPimLogText()))
-                    .append("</pre>");
+            appendStructuredPim(h, r);
         } else {
             h.append("<p class=\"empty\">PIM-лог в этом запуске не запрашивался.</p>");
         }
         h.append("</section>");
+    }
+
+    private static void appendStructuredPim(StringBuilder h, LogAnalysisResult r) {
+        java.util.List<com.komus.loganalyzer.pim.PimMessage> messages;
+        java.util.List<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation> correlations;
+        try {
+            messages = new com.komus.loganalyzer.pim.PimLogParser().parse(r.getPimLogText());
+            correlations = com.komus.loganalyzer.pim.PimErrorCorrelator.correlate(
+                    r.getErrorGroups(), messages);
+        } catch (RuntimeException e) {
+            h.append("<p class=\"meta\">Не удалось структурировать PIM-лог, показан исходный текст:</p>")
+                    .append("<pre tabindex=\"0\" aria-label=\"Логи PIM\">")
+                    .append(esc(r.getPimLogText())).append("</pre>");
+            return;
+        }
+        java.util.Map<Integer, java.util.List<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation>> byPim =
+                new java.util.HashMap<Integer, java.util.List<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation>>();
+        int errorStatuses = 0;
+        for (com.komus.loganalyzer.pim.PimMessage m : messages) {
+            if (m.isErrorStatus()) { errorStatuses++; }
+        }
+        for (com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation c : correlations) {
+            java.util.List<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation> list =
+                    byPim.get(Integer.valueOf(c.getPimIndex()));
+            if (list == null) {
+                list = new java.util.ArrayList<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation>();
+                byPim.put(Integer.valueOf(c.getPimIndex()), list);
+            }
+            list.add(c);
+        }
+        h.append("<p class=\"meta\">Сообщений PIM: ").append(messages.size())
+                .append(", с ошибочным статусом (4xx/5xx): ").append(errorStatuses)
+                .append(". Связь с основным логом ищем по общему коду ошибки из справочника, ")
+                .append("одинаковому исключению или тому же номеру заказа — совпадение только по времени связью не считается.</p>");
+        if (!correlations.isEmpty()) {
+            h.append("<div class=\"corr\" role=\"note\"><strong>Совпадающие ошибки (основной лог ↔ PIM): ")
+                    .append(correlations.size()).append("</strong><ul>");
+            for (com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation c : correlations) {
+                h.append("<li>PIM #").append(c.getPimIndex());
+                if (c.getPimStatus() != null) {
+                    h.append(" (HTTP ").append(c.getPimStatus()).append(")");
+                }
+                h.append(" ↔ «").append(esc(c.getGroupSummary())).append("» — ")
+                        .append(esc(String.join("; ", c.getReasons()))).append("</li>");
+            }
+            h.append("</ul></div>");
+        }
+        int shown = 0;
+        for (com.komus.loganalyzer.pim.PimMessage m : messages) {
+            if (++shown > 100) {
+                h.append("<p class=\"empty\">Показаны первые 100 сообщений; остальные — в исходном тексте ниже.</p>");
+                break;
+            }
+            appendPimMessage(h, m, byPim.get(Integer.valueOf(m.getIndex())));
+        }
+        h.append("<details><summary>Показать исходный PIM-лог целиком</summary>")
+                .append("<pre tabindex=\"0\" aria-label=\"Исходный лог PIM\">")
+                .append(esc(r.getPimLogText())).append("</pre></details>");
+    }
+
+    private static void appendPimMessage(StringBuilder h, com.komus.loganalyzer.pim.PimMessage m,
+            java.util.List<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation> links) {
+        h.append("<article class=\"pim-msg").append(m.isErrorStatus() ? " err" : "").append("\">");
+        h.append("<h3>PIM #").append(m.getIndex());
+        if (!m.getTimestamp().isEmpty()) {
+            h.append(" · ").append(esc(m.getTimestamp()));
+        }
+        if (m.getStatusCode() != null) {
+            h.append(" <span class=\"badge ").append(m.isErrorStatus() ? "badge-status-err" : "badge-status-ok")
+                    .append("\">HTTP ").append(m.getStatusCode()).append("</span>");
+        }
+        if (links != null && !links.isEmpty()) {
+            h.append(" <span class=\"badge badge-high\">та же ошибка в основном логе</span>");
+        }
+        h.append("</h3>");
+        if (!m.getHeaders().isEmpty()) {
+            h.append("<table class=\"kv\" aria-label=\"Заголовки\"><caption>Заголовки</caption>");
+            for (java.util.Map.Entry<String, String> e : m.getHeaders().entrySet()) {
+                h.append("<tr><th scope=\"row\">").append(esc(e.getKey())).append("</th><td>")
+                        .append(esc(e.getValue())).append("</td></tr>");
+            }
+            h.append("</table>");
+        }
+        for (com.komus.loganalyzer.pim.PimMessage.JsonBlock block : m.getJsonBlocks()) {
+            h.append("<p class=\"meta\"><strong>").append(esc(block.getLabel())).append("</strong></p>");
+            if (block.isObject() && !block.getTopLevelPairs().isEmpty()) {
+                h.append("<table class=\"kv\">");
+                for (String[] pair : block.getTopLevelPairs()) {
+                    h.append("<tr><th scope=\"row\">").append(esc(pair[0])).append("</th><td>")
+                            .append(esc(pair[1])).append("</td></tr>");
+                }
+                h.append("</table>");
+            }
+            h.append("<details><summary>JSON целиком</summary><pre tabindex=\"0\">")
+                    .append(esc(block.getPretty())).append("</pre></details>");
+        }
+        if (!m.hasStructure()) {
+            h.append("<pre tabindex=\"0\">").append(esc(m.getRawText())).append("</pre>");
+        }
+        if (links != null) {
+            for (com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation c : links) {
+                h.append("<p class=\"meta\">↔ Основной лог: «").append(esc(c.getGroupSummary()))
+                        .append("» (").append(esc(String.join("; ", c.getReasons()))).append(")</p>");
+            }
+        }
+        h.append("</article>");
     }
 
     private static void appendResult(StringBuilder h, LogAnalysisResult r, String username) {

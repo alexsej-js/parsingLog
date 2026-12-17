@@ -1,0 +1,64 @@
+package com.komus.loganalyzer.pim;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PimLogParserTest {
+
+    private static final String PIM = String.join("\n",
+            "2026-12-17 12:00:01 INFO PimClient Request headers:",
+            "Content-Type: application/json",
+            "Authorization: Bearer secret-token",
+            "Request body: {\"orderId\": 5008172863, \"action\": \"reserve\"}",
+            "2026-12-17 12:00:02 INFO PimClient Response status: 200",
+            "Response body: {\"result\": \"OK\", \"code\": 0}",
+            "2026-12-17 12:01:10 ERROR PimClient Response status: 500",
+            "Response body: {\"error\": \"код 500: Informix failure\", \"detail\": {\"retry\": true}}",
+            "2026-12-17 12:02:00 WARN PimClient plain message without json or status for order 5008172863",
+            "2026-12-17 12:03:00 INFO PimClient HTTP/1.1 400 Bad Request",
+            "Request body: {\"orderId\": 42}");
+
+    @Test
+    void splitsMessagesAndExtractsStatusHeadersAndJson() {
+        List<PimMessage> messages = new PimLogParser().parse(PIM);
+        assertEquals(5, messages.size());
+
+        PimMessage first = messages.get(0);
+        assertEquals("application/json", first.getHeaders().get("Content-Type"));
+        assertEquals("***", first.getHeaders().get("Authorization")); // secret masked
+        assertEquals(1, first.getJsonBlocks().size());
+        assertEquals("Тело запроса", first.getJsonBlocks().get(0).getLabel());
+        assertTrue(first.getJsonBlocks().get(0).getPretty().contains("\n"));
+        assertEquals("5008172863", first.getJsonBlocks().get(0).getTopLevelPairs().get(0)[1]);
+
+        assertEquals(Integer.valueOf(200), messages.get(1).getStatusCode());
+        assertFalse(messages.get(1).isErrorStatus());
+        assertEquals("Тело ответа", messages.get(1).getJsonBlocks().get(0).getLabel());
+
+        PimMessage error = messages.get(2);
+        assertEquals(Integer.valueOf(500), error.getStatusCode());
+        assertTrue(error.isErrorStatus());
+        assertFalse(error.getCodeMatches().isEmpty());
+        assertEquals(500, error.getCodeMatches().get(0).getCode());
+
+        PimMessage plain = messages.get(3);
+        assertFalse(plain.hasStructure());
+        assertTrue(plain.getOrderIds().contains("5008172863"));
+
+        assertEquals(Integer.valueOf(400), messages.get(4).getStatusCode());
+        assertTrue(messages.get(4).isErrorStatus());
+    }
+
+    @Test
+    void nonJsonAndGarbageDoNotFail() {
+        List<PimMessage> messages = new PimLogParser().parse("just a line\n{broken json\nanother");
+        assertFalse(messages.isEmpty());
+        assertEquals("just a line\n{broken json\nanother", messages.get(0).getRawText());
+        assertTrue(new PimLogParser().parse("").isEmpty());
+    }
+}
