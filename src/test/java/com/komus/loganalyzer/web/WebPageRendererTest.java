@@ -56,6 +56,23 @@ class WebPageRendererTest {
     }
 
     @Test
+    void criticalGroupsAreHighlightedAndCounted() {
+        String log = String.join("\n",
+                "ERROR | svc | t | 2026-08-04 12:00:01.123 | boom failed",
+                "ERROR | svc | t | 2026-08-04 12:00:02.123 | boom failed",
+                "ERROR | svc | t | 2026-08-04 12:00:03.123 | boom failed");
+        AppConfig config = AppConfig.builder()
+                .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")
+                .username("alice").password("pw").tailLines(100).logDate("20260804").build();
+        LogAnalysisResult result = new LogAnalysisService().analyze(log, config, true, true);
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), result, "alice", null, null, false);
+        assertTrue(html.contains("badge-critical"));
+        assertTrue(html.contains("КРИТИЧНО"));
+        assertTrue(html.contains("Критичных групп ошибок"));
+        assertTrue(html.contains("Что произошло:"));
+    }
+
+    @Test
     void errorAndInfoHaveAlertRoles() {
         String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null,
                 "Что-то пошло не так", "Готово", true);

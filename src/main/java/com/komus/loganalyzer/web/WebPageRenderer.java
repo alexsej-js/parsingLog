@@ -76,7 +76,10 @@ public final class WebPageRenderer {
             + "border-top-color:#fff;animation:spin .8s linear infinite}"
             + "@keyframes spin{to{transform:rotate(360deg)}}"
             + ".loading{color:var(--muted);margin:10px 0 0}"
-            + ".stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}"
+            + ".stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0}"
+            + ".stat-critical{border-color:#b3261e;background:#fdeceb}.stat-critical b{color:#b3261e}"
+            + ".badge{display:inline-block;padding:1px 9px;border-radius:999px;font-weight:700;font-size:.78rem;vertical-align:2px}"
+            + ".badge-critical{background:#b3261e;color:#fff}.badge-high{background:#f9ab00;color:#3a2a00}"
             + ".stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfcfe}"
             + ".stat b{display:block;font-size:1.45rem;line-height:1.15}.stat span{color:var(--muted);font-size:.86rem}"
             + ".meta{color:var(--muted);margin:0}.meta strong{color:var(--ink)}"
@@ -206,7 +209,15 @@ public final class WebPageRenderer {
                 .append("</strong> · Пользователь: <strong>").append(esc(username == null ? "" : username))
                 .append("</strong> · Запуск: <strong>").append(esc(when)).append("</strong></p>");
 
+        int criticalGroups = 0;
+        for (ErrorGroup g : r.getErrorGroups()) {
+            if (g.getCriticality() == com.komus.loganalyzer.model.Criticality.CRITICAL) {
+                criticalGroups++;
+            }
+        }
         h.append("<div class=\"stats\">")
+                .append("<div class=\"stat stat-critical\"><b>").append(criticalGroups)
+                .append("</b><span>Критичных групп ошибок</span></div>")
                 .append("<div class=\"stat\"><b>").append(r.getTotalLines()).append("</b><span>Всего строк лога</span></div>")
                 .append("<div class=\"stat\"><b>").append(r.getErrorOccurrences()).append("</b><span>Ошибок (вхождений)</span></div>")
                 .append("<div class=\"stat\"><b>").append(r.getErrorGroups().size()).append("</b><span>Уникальных ошибок</span></div>")
@@ -231,12 +242,20 @@ public final class WebPageRenderer {
             for (int i = 0; i < n; i++) {
                 ErrorGroup g = r.getErrorGroups().get(i);
                 LogEntry e = g.getRepresentative();
+                if (g.getCriticality() == com.komus.loganalyzer.model.Criticality.CRITICAL) {
+                    h.append("<span class=\"badge badge-critical\">КРИТИЧНО</span> ");
+                } else if (g.getCriticality() == com.komus.loganalyzer.model.Criticality.HIGH) {
+                    h.append("<span class=\"badge badge-high\">ВАЖНО</span> ");
+                }
                 if (g.getCount() > 1) {
                     h.append("(x").append(g.getCount()).append(") ");
                 }
                 h.append(esc(e.getTimestamp())).append(" | ").append(esc(e.getLevel()))
                         .append(" | ").append(esc(e.getLogger())).append(" | ")
                         .append(esc(e.getMessage())).append('\n');
+                if (!g.getExplanation().isEmpty()) {
+                    h.append("    Что произошло: ").append(esc(g.getExplanation())).append('\n');
+                }
                 if (!g.getRootCause().isEmpty()) {
                     h.append("    Первопричина: ").append(esc(g.getRootCause())).append('\n');
                 }

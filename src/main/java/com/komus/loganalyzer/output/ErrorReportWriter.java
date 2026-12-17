@@ -214,6 +214,12 @@ public final class ErrorReportWriter {
         for (ErrorGroup group : groups) {
             totalOccurrences += group.getCount();
             LogEntry entry = group.getRepresentative();
+            // Text markers work without colors (plain txt): critical groups stay visible.
+            if (group.getCriticality() == com.komus.loganalyzer.model.Criticality.CRITICAL) {
+                result.append("[КРИТИЧНО] ");
+            } else if (group.getCriticality() == com.komus.loganalyzer.model.Criticality.HIGH) {
+                result.append("[ВАЖНО] ");
+            }
             if (group.getCount() > 1) {
                 result.append(String.format(Locale.ROOT, "(x%d) ", group.getCount()));
             }
@@ -228,6 +234,9 @@ public final class ErrorReportWriter {
                 result.append(String.format(Locale.ROOT, "[%d] %s%n",
                         entry.getIndex(),
                         entry.getMessage()));
+            }
+            if (!group.getExplanation().isEmpty()) {
+                result.append("    Что произошло: ").append(group.getExplanation()).append('\n');
             }
             if (!group.getRootCause().isEmpty()) {
                 result.append("    Первопричина: ").append(group.getRootCause()).append('\n');

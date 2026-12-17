@@ -229,9 +229,19 @@ public final class ErrorFilter {
         }
         for (Map.Entry<String, MutableGroup> e : groups.entrySet()) {
             com.komus.loganalyzer.model.LogIncident rep = representatives.get(e.getKey());
-            result.add(new ErrorGroup(rep.getHead(), e.getValue().count,
-                    rep.getRootCause(), rep.getContextLines()));
+            int count = e.getValue().count;
+            result.add(new ErrorGroup(rep.getHead(), count,
+                    rep.getRootCause(), rep.getContextLines(),
+                    CriticalityClassifier.classify(rep.getHead(), rep.getRootCause(), count),
+                    IncidentExplainer.explain(rep)));
         }
+        // Critical first; the sort is stable, so newest-first order holds inside a level.
+        result.sort(new Comparator<ErrorGroup>() {
+            @Override
+            public int compare(ErrorGroup a, ErrorGroup b) {
+                return Integer.compare(a.getCriticality().ordinal(), b.getCriticality().ordinal());
+            }
+        });
         return result;
     }
 
