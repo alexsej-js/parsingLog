@@ -48,6 +48,24 @@ class WebPageRendererTest {
     }
 
     @Test
+    void resultBlocksAreAccordionsWithErrorsOpenByDefault() {
+        AppConfig config = AppConfig.builder()
+                .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")
+                .username("alice").password("pw").tailLines(100).logDate("20260804").build();
+        LogAnalysisResult result = new LogAnalysisService().analyze(String.join("\n",
+                "ERROR | OrderService | t | 2026-08-04 12:00:01.123 | Заказ заблокирован, код 3031",
+                "INFO | OrderFacade | t | 2026-08-04 12:00:02.123 | order 204961996 не найден товар, код 63"),
+                config, true, true).withPim("2026-12-17 12:00:01 INFO PimClient plain", "");
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), result, "alice", null, null, false);
+        assertTrue(html.contains("<details class=\"accordion\" open><summary class=\"accordion-head\">Ошибки"));
+        assertTrue(html.contains("<details class=\"accordion\"><summary class=\"accordion-head\">Заказы и корзины"));
+        assertTrue(html.contains("<details class=\"accordion card\"><summary class=\"accordion-head\" id=\"pimTitle\">Логи PIM"));
+        // Stats and downloads stay outside/above the accordions.
+        assertTrue(html.indexOf("Скачать error_logs_*.txt") < html.indexOf("<details class=\"accordion\" open>"));
+        assertTrue(html.indexOf("class=\"stats\"") < html.indexOf("<details class=\"accordion\" open>"));
+    }
+
+    @Test
     void rendersResultStatsAndEscapesLogText() {
         AppConfig config = AppConfig.builder()
                 .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")
