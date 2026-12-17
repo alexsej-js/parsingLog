@@ -182,6 +182,9 @@ public final class ErrorReportWriter {
                     entry.getIndex(),
                     entry.getMessage()));
         }
+        for (com.komus.loganalyzer.reference.ErrorCodeMatch match : oce.getCodeMatches()) {
+            result.append("    ").append(match.format()).append('\n');
+        }
     }
 
     private static String kindTag(OrderCartKind kind) {
@@ -237,6 +240,9 @@ public final class ErrorReportWriter {
             }
             if (!group.getExplanation().isEmpty()) {
                 result.append("    Что произошло: ").append(group.getExplanation()).append('\n');
+            }
+            for (com.komus.loganalyzer.reference.ErrorCodeMatch match : group.getCodeMatches()) {
+                result.append("    ").append(match.format()).append('\n');
             }
             if (!group.getRootCause().isEmpty()) {
                 result.append("    Первопричина: ").append(group.getRootCause()).append('\n');

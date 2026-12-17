@@ -20,6 +20,28 @@ public final class CriticalityClassifier {
     private CriticalityClassifier() {
     }
 
+    /**
+     * Codes that raise the floor to HIGH (never straight to CRITICAL on their own):
+     * 500 — Informix DB error; 900/9000 — ИС «Элита» answer timeout;
+     * 59/3031/3039/3040/3077 — order/line/stock locks (blocked in another session
+     * or lock-attempt overflow). Infrastructure/contention codes, per handbook texts.
+     */
+    private static final java.util.Set<Integer> SEVERE_CODES = new java.util.HashSet<Integer>(
+            java.util.Arrays.asList(500, 900, 9000, 59, 3031, 3039, 3040, 3077));
+
+    public static Criticality classify(LogEntry head, String rootCause, int groupCount,
+                                       java.util.Collection<Integer> errorCodes) {
+        Criticality base = classify(head, rootCause, groupCount);
+        if (base == Criticality.NORMAL && errorCodes != null) {
+            for (Integer code : errorCodes) {
+                if (SEVERE_CODES.contains(code)) {
+                    return Criticality.HIGH;
+                }
+            }
+        }
+        return base;
+    }
+
     public static Criticality classify(LogEntry head, String rootCause, int groupCount) {
         String text = ((rootCause == null ? "" : rootCause) + " "
                 + (head == null ? "" : head.getMessage())).toLowerCase(Locale.ROOT);
