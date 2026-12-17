@@ -25,13 +25,13 @@ class PimStructuredRenderTest {
         AppConfig config = AppConfig.builder()
                 .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")
                 .username("alice").password("pw").tailLines(100).logDate("20261217").build();
-        String mainLog = "ERROR | svc | t | 2026-12-17 12:00:01.123 | Order failed with код 500: Informix";
+        String mainLog = "ERROR | svc | t | 2026-12-17 12:00:01.123 | Order failed java.lang.IllegalStateException код 500: Informix";
         String pim = String.join("\n",
                 "2026-12-17 12:00:01 INFO PimClient Request headers:",
                 "Content-Type: application/json",
                 "Request body: {\"orderId\": 5008172863}",
                 "2026-12-17 12:00:02 ERROR PimClient Response status: 500",
-                "Response body: {\"error\": \"код 500: Informix failure\"}",
+                "Response body: {\"error\": \"java.lang.IllegalStateException код 500: Informix failure\"}",
                 "2026-12-17 12:00:03 INFO PimClient Response status: 200 everything fine");
         LogAnalysisResult result = new LogAnalysisService().analyze(mainLog, config, true, true)
                 .withPim(pim, "");
@@ -44,7 +44,10 @@ class PimStructuredRenderTest {
         assertTrue(html.contains("Тело запроса"));
         assertTrue(html.contains("Совпадающие ошибки (основной лог ↔ PIM)"));
         assertTrue(html.contains("та же ошибка в основном логе"));
-        assertTrue(html.contains("код ошибки 500"));
+        assertTrue(html.contains("одинаковое исключение IllegalStateException"));
+        assertTrue(html.contains("Код 500:")); // main log still decodes handbook codes
+        assertFalse(html.contains("из справочника")); // PIM never links via the handbook
+        assertFalse(html.contains("общий код ошибки"));
         assertTrue(html.contains("Показать исходный PIM-лог целиком"));
         assertFalse(html.contains("secret"));
     }

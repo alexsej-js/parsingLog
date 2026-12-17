@@ -259,8 +259,8 @@ public final class WebPageRenderer {
         }
         h.append("<p class=\"meta\">Сообщений PIM: ").append(messages.size())
                 .append(", с ошибочным статусом (4xx/5xx): ").append(errorStatuses)
-                .append(". Связь с основным логом ищем по общему коду ошибки из справочника, ")
-                .append("одинаковому исключению или тому же номеру заказа — совпадение только по времени связью не считается.</p>");
+                .append(". Связь с основным логом ищем только по одинаковому типу исключения: ")
+                .append("PIM не работает с заказами, поэтому числа, HTTP-статусы и совпадения по времени связью не считаются.</p>");
         if (!correlations.isEmpty()) {
             h.append("<div class=\"corr\" role=\"note\"><strong>Совпадающие ошибки (основной лог ↔ PIM): ")
                     .append(correlations.size()).append("</strong><ul>");
