@@ -7,6 +7,8 @@ import com.komus.loganalyzer.model.Criticality;
 import com.komus.loganalyzer.model.LogEntry;
 import com.komus.loganalyzer.service.LogAnalysisResult;
 import com.komus.loganalyzer.service.LogAnalysisService;
+import com.komus.loganalyzer.config.StandCatalog;
+import com.komus.loganalyzer.web.WebPageRenderer;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -60,7 +62,12 @@ class OrderErrorCodesTest {
     void noFalsePositivesInsidePkDatesTimesAndLongerNumbers() {
         assertTrue(codes.findIn("PK 10809396985901 от 2026/12/17 08:30:11, order 204961996").isEmpty());
         assertTrue(codes.findIn("время 12:47, дата 17.12.2026, код1500 и 158").isEmpty());
-        assertTrue(codes.findIn("просто число 47 в конце предложения.").size() == 1);
+        // Conservative context rule (replaces the old bare-number expectation):
+        // a number without an explicit "код"/code marker is never an Elite code.
+        assertTrue(codes.findIn("просто число 47 в конце предложения.").isEmpty());
+        assertTrue(codes.findIn("ошибка 3031 без маркера").isEmpty());
+        assertEquals(3031, codes.findIn("ошибка, код 3031").get(0).getCode());
+        assertEquals(500, codes.findIn("errorCode=500").get(0).getCode());
     }
 
     @Test
@@ -96,5 +103,37 @@ class OrderErrorCodesTest {
         assertTrue(result.getReportText().contains("Код 63: Не найден товар на складе"));
         assertFalse(result.getOrderCartLogs().isEmpty());
         assertEquals(63, result.getOrderCartLogs().get(0).getCodeMatches().get(0).getCode());
+    }
+
+    @Test
+    void redisCrossslotIncidentGetsNoHandbookCodesAnywhere() {
+        // Live user example: a Redis cache incident whose stack trace contains
+        // .java:58 / .java:54 line numbers and a jedis-3.8.0 version must not be
+        // decoded as Elite order codes 58/54 (or any others).
+        AppConfig config = AppConfig.builder()
+                .standCode("1.0").hacUrl("https://example/hac")
+                .username("u").password("p").tailLines(100).logDate("20261216").build();
+        String log = String.join("\n",
+                "ERROR | KomusRedisCacheHandler | main | 2026-12-16 17:53:20.857 | Can't clear the cache due to the following error: CROSSSLOT Keys in request don't hash to the same slot",
+                "redis.clients.jedis.exceptions.JedisDataException: CROSSSLOT Keys in request don't hash to the same slot",
+                "\tat redis.clients.jedis.Protocol.processError(Protocol.java:142) ~[jedis-3.8.0.jar:?]",
+                "\tat com.komus.cache.KomusRedisCacheHandler.clear(KomusRedisCacheHandler.java:58) ~[komus.jar:?]",
+                "\tat com.komus.cache.CacheFacade.evict(CacheFacade.java:54) ~[komus.jar:?]");
+        LogAnalysisResult result = new LogAnalysisService().analyze(log, config, true, true);
+
+        assertFalse(result.getErrorGroups().isEmpty());
+        assertTrue(result.getErrorGroups().get(0).getCodeMatches().isEmpty(),
+                "stack-trace numbers must not become handbook codes: "
+                        + result.getErrorGroups().get(0).getCodeMatches());
+        assertFalse(result.getReportText().contains("Код 58"));
+        assertFalse(result.getReportText().contains("Код 54"));
+        assertFalse(result.getReportText().contains("Чужой заказ"));
+
+        WebPageRenderer.FormState form = new WebPageRenderer.FormState();
+        form.stand = "1.0"; form.username = "u"; form.tail = "100"; form.date = "2026-12-16";
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form, result, "u", null, null, false);
+        assertFalse(html.contains("Код 58"));
+        assertFalse(html.contains("Код 54"));
+        assertTrue(html.contains("CROSSSLOT"));
     }
 }
