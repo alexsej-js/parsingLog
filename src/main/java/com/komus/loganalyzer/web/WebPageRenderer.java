@@ -95,7 +95,10 @@ public final class WebPageRenderer {
             + "details.accordion[open]>summary.accordion-head::before{transform:rotate(90deg)}"
             + "details.accordion[open]>summary.accordion-head{margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:8px}"
             + "summary.accordion-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
-            + ".oc-group{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:8px 0}.oc-head{margin-bottom:4px}.oc-codes{color:#7a3b00;font-weight:600;margin:2px 0}"
+            + ".oc-group{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:8px 0}.oc-head{margin-bottom:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.oc-codes{color:#7a3b00;font-weight:600;margin:2px 0}"
+            + ".copy-btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;border-radius:6px;padding:3px 7px;cursor:pointer;color:var(--accent)}"
+            + ".copy-btn:hover{background:var(--accent-soft)}.copy-btn .copy-tip{display:none;font-size:.78rem;font-weight:700;color:#185c2e}"
+            + ".copy-btn.copied{border-color:#185c2e;color:#185c2e}.copy-btn.copied .copy-tip{display:inline}"
             + ".pim-scroll{overflow:auto;max-height:560px;border:1px solid var(--border);border-radius:8px;margin:10px 0}"
             + "table.pim-table th:nth-child(1),table.pim-table td:nth-child(1){min-width:132px}"
             + "table.pim-table th:nth-child(2),table.pim-table td:nth-child(2){min-width:92px}table.pim-table th:nth-child(3),table.pim-table td:nth-child(3){min-width:92px}"
@@ -213,6 +216,17 @@ public final class WebPageRenderer {
                 + "var p=document.getElementById('password'),t=document.getElementById('togglePassword');"
                 + "t.addEventListener('click',function(){var show=p.type==='password';p.type=show?'text':'password';"
                 + "t.textContent=show?'Скрыть':'Показать';t.setAttribute('aria-pressed',show?'true':'false');p.focus();});"
+                + "function done(btn){btn.classList.add('copied');setTimeout(function(){btn.classList.remove('copied');},2000);}"
+                + "function fallback(text,btn){var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');"
+                + "ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();"
+                + "try{document.execCommand('copy');done(btn);}catch(e){}document.body.removeChild(ta);}"
+                + "window.copyGroupContent=function(btn){var g=btn.closest('.oc-group');if(!g){return;}"
+                + "var head=g.querySelector('.oc-head'),pre=g.querySelector('pre'),text='';"
+                + "if(head){text+=head.textContent.replace(/\\s+/g,' ').trim()+'\\n';}"
+                + "g.querySelectorAll('.oc-codes').forEach(function(e){text+=e.textContent.trim()+'\\n';});"
+                + "if(pre){text+=pre.textContent;}"
+                + "if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(btn);},function(){fallback(text,btn);});}"
+                + "else{fallback(text,btn);}};"
                 + "})();</script>");
 
         if (result != null) {
@@ -291,6 +305,11 @@ public final class WebPageRenderer {
             if (g.isCartWithoutOrder()) {
                 h.append(" <span class=\"badge badge-high\">Не дошла до заказа</span>");
             }
+            h.append("<button type=\"button\" class=\"copy-btn\" onclick=\"copyGroupContent(this)\" ")
+                    .append("title=\"Копировать содержимое группы\" aria-label=\"Копировать содержимое группы\">")
+                    .append("<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\">")
+                    .append("<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15V5a2 2 0 0 1 2-2h10\"/></svg>")
+                    .append("<span class=\"copy-tip\" aria-hidden=\"true\">Скопировано</span></button>");
             h.append("</div>");
             for (com.komus.loganalyzer.reference.ErrorCodeMatch match : g.getCodeMatches()) {
                 h.append("<div class=\"oc-codes\">").append(esc(match.format())).append("</div>");
