@@ -29,7 +29,8 @@ class LogAnalysisServiceTest {
         assertEquals(5, r.getTotalLines());
         assertEquals(3, r.getErrorOccurrences());
         assertEquals(2, r.getErrorGroups().size());
-        assertEquals(2, r.getErrorGroups().get(1).getCount());
+        // Criticality order: the HIGH error group now precedes the NORMAL warn group.
+        assertEquals(2, r.getErrorGroups().get(0).getCount());
         assertFalse(r.getOrderCartLogs().isEmpty());
         assertEquals(1, r.getUniqueOrderCartIdCount());
         assertTrue(r.getReportText().contains("=== ОШИБКИ ==="));

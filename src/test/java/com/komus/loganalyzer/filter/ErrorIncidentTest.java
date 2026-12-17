@@ -84,6 +84,31 @@ class ErrorIncidentTest {
     }
 
     @Test
+    void fixtureGroupsHaveHumanExplanationsAndCriticality() throws Exception {
+        List<LogEntry> entries = fixtureEntries();
+        ErrorFilter filter = new ErrorFilter();
+        List<ErrorGroup> groups = filter.groupIncidents(filter.findIncidents(entries));
+
+        ErrorGroup indexer = null;
+        ErrorGroup stock = null;
+        for (ErrorGroup g : groups) {
+            if ("DefaultIndexerWorker".equals(g.getRepresentative().getLogger())) {
+                indexer = g;
+            }
+            if ("KomusDefaultMQConsumerService".equals(g.getRepresentative().getLogger())) {
+                stock = g;
+            }
+            // every group on the fixture gets a human explanation, none leaks a PK
+            assertFalse(g.getExplanation().isEmpty(), g.getRepresentative().getMessage());
+            assertFalse(g.getExplanation().contains("10000000000001"));
+        }
+        assertTrue(indexer.getExplanation().contains("Не найден текст сообщения по коду"));
+        assertTrue(indexer.getExplanation().contains("text.history.order.status.display.PROGRESS"));
+        assertEquals(com.komus.loganalyzer.model.Criticality.HIGH, indexer.getCriticality());
+        assertTrue(stock.getExplanation().contains("очереди"));
+    }
+
+    @Test
     void rootCauseGroupingMergesRepeatsWithDifferentPks() {
         String log = String.join("\n",
                 "INFO   | jvm 1    | main    | 2026/12/17 08:30:11.929 | ERROR [t] [Indexer] failed to index PK 10000000000001",

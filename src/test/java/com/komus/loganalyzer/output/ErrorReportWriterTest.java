@@ -56,6 +56,20 @@ class ErrorReportWriterTest {
     }
 
     @Test
+    void criticalGroupHasTextMarkerAndExplanation() {
+        ErrorGroup group = new ErrorGroup(
+                LogEntry.parsed(3, "ERROR", "svc", "12:00:00", "boom"),
+                3, "", java.util.Collections.<String>emptyList(),
+                com.komus.loganalyzer.model.Criticality.CRITICAL, "Всё сломалось повторяется");
+        String report = new ErrorReportWriter().buildReport(
+                null, null, "20260804", 50000,
+                Collections.<OrderCartLogEntry>emptyList(),
+                Arrays.asList(group));
+        assertTrue(report.contains("[КРИТИЧНО] (x3)"));
+        assertTrue(report.contains("Что произошло: Всё сломалось повторяется"));
+    }
+
+    @Test
     void includesDedupCount() {
         ErrorGroup group = new ErrorGroup(
                 LogEntry.parsed(3, "ERROR", "svc", "12:00:00", "boom"),
