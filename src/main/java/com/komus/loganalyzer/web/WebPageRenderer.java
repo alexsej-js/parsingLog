@@ -194,9 +194,39 @@ public final class WebPageRenderer {
 
         if (result != null) {
             appendResult(h, result, username);
+            appendPimSection(h, result);
         }
         h.append("</div></body></html>");
         return h.toString();
+    }
+
+    private static void appendPimSection(StringBuilder h, LogAnalysisResult r) {
+        h.append("<section class=\"card\" aria-labelledby=\"pimTitle\"><h2 id=\"pimTitle\">Логи PIM</h2>");
+        if (!r.getPimError().isEmpty()) {
+            String pimError = r.getPimError();
+            if (pimError.contains("outputText is empty")) {
+                h.append("<p class=\"empty\">PIM-лог за выбранную дату пуст или файл pim-")
+                        .append(esc(r.getLogDate()))
+                        .append(".log отсутствует на стенде. Основной результат выше получен как обычно.</p>");
+            } else if (pimError.contains("HAC HTTP 401") || pimError.contains("HAC HTTP 403")) {
+                h.append("<p class=\"empty\">PIM-лог не получен: HAC отклонил запрос (401/403). "
+                        + "Основной результат выше получен как обычно.</p>");
+            } else {
+                h.append("<p class=\"empty\">Не удалось получить PIM-лог: ")
+                        .append(esc(pimError))
+                        .append(". Основной результат выше получен как обычно.</p>");
+            }
+        } else if (r.hasPimLog()) {
+            h.append("<p class=\"meta\">Исходный PIM-лог (tail ")
+                    .append(com.komus.loganalyzer.client.HacLogClient.PIM_TAIL_LINES)
+                    .append("), как получен со стенда, без анализа ошибок и заказов:</p>")
+                    .append("<pre tabindex=\"0\" aria-label=\"Логи PIM\">")
+                    .append(esc(r.getPimLogText()))
+                    .append("</pre>");
+        } else {
+            h.append("<p class=\"empty\">PIM-лог в этом запуске не запрашивался.</p>");
+        }
+        h.append("</section>");
     }
 
     private static void appendResult(StringBuilder h, LogAnalysisResult r, String username) {

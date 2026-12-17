@@ -21,6 +21,8 @@ public final class LogAnalysisResult {
     private final List<OrderCartLogEntry> orderCartLogs;
     private final String reportText;
     private final String rawLogText;
+    private final String pimLogText;
+    private final String pimError;
     private final long runAtMillis;
 
     public LogAnalysisResult(String standCode, String hacUrl, String logDate, int tailLines,
@@ -51,7 +53,30 @@ public final class LogAnalysisResult {
                 : Collections.unmodifiableList(orderCartLogs);
         this.reportText = reportText == null ? "" : reportText;
         this.rawLogText = rawLogText == null ? "" : rawLogText;
+        this.pimLogText = "";
+        this.pimError = "";
         this.runAtMillis = runAtMillis;
+    }
+
+    private LogAnalysisResult(LogAnalysisResult base, String pimLogText, String pimError) {
+        this.standCode = base.standCode;
+        this.hacUrl = base.hacUrl;
+        this.logDate = base.logDate;
+        this.tailLines = base.tailLines;
+        this.totalLines = base.totalLines;
+        this.errorOccurrences = base.errorOccurrences;
+        this.errorGroups = base.errorGroups;
+        this.orderCartLogs = base.orderCartLogs;
+        this.reportText = base.reportText;
+        this.rawLogText = base.rawLogText;
+        this.pimLogText = pimLogText == null ? "" : pimLogText;
+        this.pimError = pimError == null ? "" : pimError;
+        this.runAtMillis = base.runAtMillis;
+    }
+
+    /** Copy carrying the PIM fetch outcome (text or human error text). */
+    public LogAnalysisResult withPim(String pimText, String pimErrorText) {
+        return new LogAnalysisResult(this, pimText, pimErrorText);
     }
 
     public String getStandCode() { return standCode; }
@@ -66,6 +91,11 @@ public final class LogAnalysisResult {
     /** Raw log exactly as received from the stand, before parsing/filtering. */
     public String getRawLogText() { return rawLogText; }
     public boolean hasRawLog() { return !rawLogText.isEmpty(); }
+    /** Raw PIM log text, shown separately; never parsed for errors/orders. */
+    public String getPimLogText() { return pimLogText; }
+    /** PIM fetch failure text, empty when PIM was fetched (or not requested). */
+    public String getPimError() { return pimError; }
+    public boolean hasPimLog() { return !pimLogText.isEmpty(); }
     public long getRunAtMillis() { return runAtMillis; }
 
     public int getUniqueOrderCartIdCount() {
