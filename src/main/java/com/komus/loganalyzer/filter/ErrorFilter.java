@@ -17,9 +17,11 @@ import java.util.regex.Pattern;
  */
 public final class ErrorFilter {
 
+    // Word-boundary aware: "DefaultDeviceDetectionFacade" must not match "fault",
+    // "errorCode=0" must not match "error"; exception class names (IndexerException) still match.
     private static final Pattern ERROR_KEYWORD = Pattern.compile(
-            "caused by|exception|error|fatal|stack trace|unmarshal|fault|"
-                    + "saxparseexception|invalid content|error occurred|failed to|cannot |unable to",
+            "caused by:|\\b\\w+exception\\b|\\berror\\b|\\bfatal\\b|stack trace|unmarshal|\\bfault\\b|"
+                    + "invalid content|error occurred|\\bfailed to\\b|\\bcannot\\b|\\bunable to\\b",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -38,7 +40,12 @@ public final class ErrorFilter {
 
         List<LogEntry> errors = new ArrayList<LogEntry>();
         for (LogEntry entry : entries) {
-            if (isStackTrace(entry.getMessage())) {
+            if (isNoise(entry)) {
+                continue;
+            }
+            // Stack-trace drop applies to raw continuation lines only: a parsed ERROR
+            // header mentioning "at com.…" is a real error, not a stack frame.
+            if (!entry.isParsed() && isStackTrace(entry.getMessage())) {
                 continue;
             }
             if (isError(entry)) {
@@ -95,6 +102,27 @@ public final class ErrorFilter {
 
     boolean isStackTrace(String message) {
         return message != null && STACK_TRACE_LINE.matcher(message).find();
+    }
+
+    /**
+     * Known-benign lines that are never incidents: JVM GC pauses, device-detection
+     * DEBUG chatter and idle cron polls. Deliberately NOT here (user decision):
+     * WARN about {@code encodedPassword} and ERROR cron "cannot be performed yet" —
+     * those stay events.
+     */
+    boolean isNoise(LogEntry entry) {
+        if (entry == null) {
+            return false;
+        }
+        String message = entry.getMessage() == null ? "" : entry.getMessage();
+        if (message.contains("[gc") && message.contains("GC(")) {
+            return true;
+        }
+        if ("DefaultDeviceDetectionFacade".equals(entry.getLogger())
+                || message.contains("Detected device")) {
+            return true;
+        }
+        return message.contains("No requests found");
     }
 
     private static final class MutableGroup {
