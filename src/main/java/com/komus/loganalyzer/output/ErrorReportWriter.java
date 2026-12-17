@@ -113,10 +113,36 @@ public final class ErrorReportWriter {
             bucket.add(oce);
         }
 
+        java.util.Map<String, com.komus.loganalyzer.model.OrderCartGroup> groupById =
+                new java.util.HashMap<String, com.komus.loganalyzer.model.OrderCartGroup>();
+        for (com.komus.loganalyzer.model.OrderCartGroup g :
+                com.komus.loganalyzer.model.OrderCartGroup.group(orderCartLogs)) {
+            if (g.getId() != null) {
+                groupById.put(g.getId(), g);
+            }
+        }
+        int cartsWithoutOrder = 0;
+        for (com.komus.loganalyzer.model.OrderCartGroup g : groupById.values()) {
+            if (g.isCartWithoutOrder()) {
+                cartsWithoutOrder++;
+            }
+        }
+        result.append("Корзин, не дошедших до заказа (нет строк заказа с тем же ID): ")
+                .append(cartsWithoutOrder).append('\n');
+
         for (Map.Entry<String, List<OrderCartLogEntry>> e : byId.entrySet()) {
             result.append('\n');
             result.append("--- ID: ").append(e.getKey())
                     .append(" [").append(kindLabel(e.getValue())).append("] ---\n");
+            com.komus.loganalyzer.model.OrderCartGroup g = groupById.get(e.getKey());
+            if (g != null && g.isCartWithoutOrder()) {
+                result.append("НЕ ДОШЛА ДО ЗАКАЗА: есть только строки корзины, строк заказа с этим ID в фрагменте нет.\n");
+            }
+            if (g != null) {
+                for (com.komus.loganalyzer.reference.ErrorCodeMatch match : g.getCodeMatches()) {
+                    result.append(match.format()).append('\n');
+                }
+            }
             for (OrderCartLogEntry oce : e.getValue()) {
                 appendOrderCartLine(result, oce);
             }
