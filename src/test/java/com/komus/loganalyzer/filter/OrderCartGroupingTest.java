@@ -82,6 +82,14 @@ class OrderCartGroupingTest {
         assertTrue(html.contains("корзин без заказа: 1"));
         assertFalse(html.contains("эвристика по этому фрагменту")); // explanatory note removed (AL-23)
 
+        // One copy button per group (order 111000 + cart 222000), clipboard JS with fallback.
+        assertEquals(2, html.split("class=\"copy-btn\"").length - 1);
+        assertTrue(html.contains("onclick=\"copyGroupContent(this)\""));
+        assertTrue(html.contains("aria-label=\"Копировать содержимое группы\""));
+        assertTrue(html.contains("navigator.clipboard.writeText"));
+        assertTrue(html.contains("execCommand('copy')"));
+        assertTrue(html.contains("Скопировано"));
+
         assertTrue(result.getReportText().contains("НЕ ДОШЛА ДО ЗАКАЗА"));
         assertTrue(result.getReportText().contains("Код 3031:"));
     }
