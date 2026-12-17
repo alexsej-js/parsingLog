@@ -58,6 +58,7 @@ public final class LogAnalysisService {
         return new LogAnalysisResult(
                 config.getStandCode(), config.getHacUrl(), config.getLogDate(),
                 config.getTailLines(), entries.size(), errorOccurrences,
-                groups, orderCartLogs, report, System.currentTimeMillis());
+                groups, orderCartLogs, report, logText == null ? "" : logText,
+                System.currentTimeMillis());
     }
 }

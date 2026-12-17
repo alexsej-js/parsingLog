@@ -39,6 +39,15 @@ class LogAnalysisServiceTest {
     }
 
     @Test
+    void rawLogIsPreservedByteForByte() {
+        LogAnalysisResult r = new LogAnalysisService().analyze(LOG, config(), true, true);
+        assertEquals(LOG, r.getRawLogText());
+        assertTrue(r.hasRawLog());
+        LogAnalysisResult empty = new LogAnalysisService().analyze("", config(), true, true);
+        assertFalse(empty.hasRawLog());
+    }
+
+    @Test
     void filtersCanBeDisabledIndependently() {
         LogAnalysisResult noErrors = new LogAnalysisService().analyze(LOG, config(), false, true);
         assertEquals(0, noErrors.getErrorOccurrences());

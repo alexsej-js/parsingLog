@@ -84,6 +84,7 @@ public final class LocalLogServer {
         server.createContext("/", new RootHandler());
         server.createContext("/parse", new ParseHandler());
         server.createContext("/download", new DownloadHandler());
+        server.createContext("/download-raw", new RawDownloadHandler());
         server.createContext("/logout", new LogoutHandler());
         server.setExecutor(Executors.newCachedThreadPool());
         server.start();
@@ -188,6 +189,33 @@ public final class LocalLogServer {
             OutputStream out = ex.getResponseBody();
             try { out.write(bytes); } finally { out.close(); }
         }
+    }
+
+    private final class RawDownloadHandler implements HttpHandler {
+        @Override public void handle(HttpExchange ex) throws IOException {
+            if (!"GET".equals(ex.getRequestMethod())) { send(ex, 405, "text/plain; charset=utf-8", "Method Not Allowed"); return; }
+            SessionStore.Session s = currentSession(ex);
+            if (s == null || s.getLastResult() == null || !s.getLastResult().hasRawLog()) {
+                send(ex, 404, "text/plain; charset=utf-8",
+                        "Исходный лог недоступен: сначала выполните забор лога в этой сессии.");
+                return;
+            }
+            byte[] bytes = s.getLastResult().getRawLogText().getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
+            ex.getResponseHeaders().set("Content-Disposition",
+                    "attachment; filename=\"" + rawLogFileName(s.getLastResult()) + "\"");
+            ex.sendResponseHeaders(200, bytes.length);
+            OutputStream out = ex.getResponseBody();
+            try { out.write(bytes); } finally { out.close(); }
+        }
+    }
+
+    /** Meaningful, filename-safe name: stand + log date + tail. Never contains credentials. */
+    static String rawLogFileName(LogAnalysisResult result) {
+        String stand = result.getStandCode() == null ? "stand" : result.getStandCode();
+        String safeStand = stand.replaceAll("[^A-Za-z0-9._-]", "_");
+        return "raw_console_" + safeStand + "_" + result.getLogDate()
+                + "_tail" + result.getTailLines() + ".log";
     }
 
     private final class LogoutHandler implements HttpHandler {

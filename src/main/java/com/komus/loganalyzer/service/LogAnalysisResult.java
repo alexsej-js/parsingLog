@@ -20,6 +20,7 @@ public final class LogAnalysisResult {
     private final List<ErrorGroup> errorGroups;
     private final List<OrderCartLogEntry> orderCartLogs;
     private final String reportText;
+    private final String rawLogText;
     private final long runAtMillis;
 
     public LogAnalysisResult(String standCode, String hacUrl, String logDate, int tailLines,
@@ -27,6 +28,15 @@ public final class LogAnalysisResult {
                              List<ErrorGroup> errorGroups,
                              List<OrderCartLogEntry> orderCartLogs,
                              String reportText, long runAtMillis) {
+        this(standCode, hacUrl, logDate, tailLines, totalLines, errorOccurrences,
+                errorGroups, orderCartLogs, reportText, "", runAtMillis);
+    }
+
+    public LogAnalysisResult(String standCode, String hacUrl, String logDate, int tailLines,
+                             int totalLines, int errorOccurrences,
+                             List<ErrorGroup> errorGroups,
+                             List<OrderCartLogEntry> orderCartLogs,
+                             String reportText, String rawLogText, long runAtMillis) {
         this.standCode = standCode;
         this.hacUrl = hacUrl;
         this.logDate = logDate;
@@ -40,6 +50,7 @@ public final class LogAnalysisResult {
                 ? Collections.<OrderCartLogEntry>emptyList()
                 : Collections.unmodifiableList(orderCartLogs);
         this.reportText = reportText == null ? "" : reportText;
+        this.rawLogText = rawLogText == null ? "" : rawLogText;
         this.runAtMillis = runAtMillis;
     }
 
@@ -52,6 +63,9 @@ public final class LogAnalysisResult {
     public List<ErrorGroup> getErrorGroups() { return errorGroups; }
     public List<OrderCartLogEntry> getOrderCartLogs() { return orderCartLogs; }
     public String getReportText() { return reportText; }
+    /** Raw log exactly as received from the stand, before parsing/filtering. */
+    public String getRawLogText() { return rawLogText; }
+    public boolean hasRawLog() { return !rawLogText.isEmpty(); }
     public long getRunAtMillis() { return runAtMillis; }
 
     public int getUniqueOrderCartIdCount() {

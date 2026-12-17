@@ -73,6 +73,22 @@ class WebPageRendererTest {
     }
 
     @Test
+    void rawLogButtonOnlyWhenRawLogExists() {
+        AppConfig config = AppConfig.builder()
+                .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")
+                .username("alice").password("pw").tailLines(100).logDate("20260804").build();
+        LogAnalysisResult withRaw = new LogAnalysisService().analyze(
+                "ERROR | svc | t | 2026-08-04 12:00:01.123 | boom", config, true, true);
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), withRaw, "alice", null, null, false);
+        assertTrue(html.contains("href=\"/download-raw\""));
+        assertTrue(html.contains("Скачать исходный лог"));
+
+        LogAnalysisResult empty = new LogAnalysisService().analyze("", config, true, true);
+        String emptyHtml = WebPageRenderer.render(StandCatalog.defaults(), form(), empty, "alice", null, null, false);
+        assertFalse(emptyHtml.contains("/download-raw"));
+    }
+
+    @Test
     void errorAndInfoHaveAlertRoles() {
         String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null,
                 "Что-то пошло не так", "Готово", true);
