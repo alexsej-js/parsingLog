@@ -1,7 +1,6 @@
 package com.komus.loganalyzer.pim;
 
 import com.komus.loganalyzer.model.ErrorGroup;
-import com.komus.loganalyzer.reference.ErrorCodeMatch;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -11,10 +10,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Links PIM messages to main-log error groups. A link requires a shared
- * meaningful identifier: the same order-error handbook code, the same
- * exception type, or the same order/cart number. Time proximity alone is
- * deliberately NOT a link (the two logs run on the same wall clock).
+ * Links PIM messages to main-log error groups. The only link criterion is
+ * the same exception type: PIM does not handle orders, so order numbers and
+ * the order-error handbook codes never link PIM to the main log, and bare
+ * number or time coincidences are deliberately NOT links.
  */
 public final class PimErrorCorrelator {
 
@@ -38,8 +37,6 @@ public final class PimErrorCorrelator {
         public List<String> getReasons() { return reasons; }
     }
 
-    private static final Pattern ORDER_ID = Pattern.compile(
-            "(?i)(?:order|cart|заказ\\w*)[^0-9\\n]{0,24}?(\\d{6,})");
     private static final Pattern EXCEPTION = Pattern.compile("([A-Za-z_$][\\w.$]*?(?:Exception|Error))\\b");
 
     private PimErrorCorrelator() { }
@@ -63,27 +60,10 @@ public final class PimErrorCorrelator {
 
     private static List<String> linkReasons(ErrorGroup group, PimMessage pim) {
         List<String> reasons = new ArrayList<String>();
-        Set<Integer> groupCodes = new LinkedHashSet<Integer>();
-        for (ErrorCodeMatch m : group.getCodeMatches()) {
-            groupCodes.add(Integer.valueOf(m.getCode()));
-        }
-        for (ErrorCodeMatch m : pim.getCodeMatches()) {
-            if (groupCodes.contains(Integer.valueOf(m.getCode()))) {
-                reasons.add("общий код ошибки " + m.getCode() + " из справочника");
-                break;
-            }
-        }
         String groupText = groupText(group);
         for (String ex : pim.getExceptionNames()) {
             if (groupText.contains(ex)) {
                 reasons.add("одинаковое исключение " + ex);
-                break;
-            }
-        }
-        Set<String> groupOrders = extractOrderIds(groupText);
-        for (String orderId : pim.getOrderIds()) {
-            if (groupOrders.contains(orderId)) {
-                reasons.add("тот же заказ/корзина " + orderId);
                 break;
             }
         }
@@ -105,22 +85,28 @@ public final class PimErrorCorrelator {
     }
 
     private static String groupSummary(ErrorGroup group) {
-        String summary = group.getRootCause();
-        if (summary == null || summary.trim().isEmpty()) {
-            summary = group.getRepresentative() == null ? "ошибка"
-                    : group.getRepresentative().getMessage();
+        String summary = group.getRootCause() == null ? "" : group.getRootCause().trim();
+        if (summary.isEmpty() && group.getRepresentative() != null) {
+            summary = group.getRepresentative().getMessage() == null ? ""
+                    : group.getRepresentative().getMessage().trim();
         }
-        summary = summary.trim();
+        if (summary.isEmpty()) {
+            for (String line : group.getContextLines()) {
+                if (line != null && !line.trim().isEmpty()) {
+                    summary = line.trim();
+                    break;
+                }
+            }
+        }
+        if (summary.isEmpty() && group.getRepresentative() != null) {
+            String ts = group.getRepresentative().getTimestamp();
+            String logger = group.getRepresentative().getLogger();
+            summary = ((ts == null ? "" : ts) + " " + (logger == null ? "" : logger)).trim();
+        }
+        if (summary.isEmpty()) {
+            summary = "инцидент основного лога (без заголовка)";
+        }
         return summary.length() > 160 ? summary.substring(0, 160) + "…" : summary;
-    }
-
-    private static Set<String> extractOrderIds(String text) {
-        Set<String> ids = new LinkedHashSet<String>();
-        Matcher m = ORDER_ID.matcher(text);
-        while (m.find()) {
-            ids.add(m.group(1));
-        }
-        return ids;
     }
 
     /** Exception simple-names found in a text (used for tests/diagnostics). */

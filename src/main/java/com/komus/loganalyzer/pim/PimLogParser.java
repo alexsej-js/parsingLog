@@ -1,8 +1,5 @@
 package com.komus.loganalyzer.pim;
 
-import com.komus.loganalyzer.reference.ErrorCodeMatch;
-import com.komus.loganalyzer.reference.OrderErrorCodes;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -34,8 +31,6 @@ public final class PimLogParser {
             Pattern.compile("(?i)(?:response|ответ)[^\\d\\n]{0,30}?(\\d{3})\\b"),
     };
     private static final Pattern HEADER_LINE = Pattern.compile("^([A-Za-z][A-Za-z0-9-]{1,40}):\\s+(\\S.*)$");
-    private static final Pattern ORDER_ID = Pattern.compile(
-            "(?i)(?:order|cart|заказ\\w*)[^0-9\\n]{0,24}?(\\d{6,})");
     private static final Pattern EXCEPTION = Pattern.compile("([A-Za-z_$][\\w.$]*?(?:Exception|Error))\\b");
     private static final Set<String> KNOWN_HEADERS = new LinkedHashSet<String>();
 
@@ -46,16 +41,6 @@ public final class PimLogParser {
         for (String k : known) {
             KNOWN_HEADERS.add(k);
         }
-    }
-
-    private final OrderErrorCodes codes;
-
-    public PimLogParser() {
-        this(OrderErrorCodes.defaults());
-    }
-
-    PimLogParser(OrderErrorCodes codes) {
-        this.codes = codes;
     }
 
     public List<PimMessage> parse(String pimText) {
@@ -135,11 +120,6 @@ public final class PimLogParser {
             blocks.add(new PimMessage.JsonBlock(label, JsonSupport.pretty(found.text),
                     JsonSupport.topLevelPairs(found.text)));
         }
-        Set<String> orderIds = new LinkedHashSet<String>();
-        Matcher om = ORDER_ID.matcher(chunk);
-        while (om.find()) {
-            orderIds.add(om.group(1));
-        }
         Set<String> exceptions = new LinkedHashSet<String>();
         Matcher em = EXCEPTION.matcher(chunk);
         while (em.find()) {
@@ -147,9 +127,7 @@ public final class PimLogParser {
             int dot = fq.lastIndexOf('.');
             exceptions.add(dot >= 0 ? fq.substring(dot + 1) : fq);
         }
-        List<ErrorCodeMatch> codeMatches = codes.findIn(chunk);
-        return new PimMessage(index, timestamp, status, headers, blocks, chunk,
-                orderIds, exceptions, codeMatches);
+        return new PimMessage(index, timestamp, status, headers, blocks, chunk, exceptions);
     }
 
     private static String labelFor(String chunk, int jsonStart) {

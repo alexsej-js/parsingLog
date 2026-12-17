@@ -43,12 +43,12 @@ class PimLogParserTest {
         PimMessage error = messages.get(2);
         assertEquals(Integer.valueOf(500), error.getStatusCode());
         assertTrue(error.isErrorStatus());
-        assertFalse(error.getCodeMatches().isEmpty());
-        assertEquals(500, error.getCodeMatches().get(0).getCode());
+        // Numbers in PIM are HTTP statuses / payload values, never order-handbook codes:
+        // the parser extracts no handbook matches from PIM at all.
 
         PimMessage plain = messages.get(3);
         assertFalse(plain.hasStructure());
-        assertTrue(plain.getOrderIds().contains("5008172863"));
+        assertTrue(plain.getRawText().contains("5008172863"));
 
         assertEquals(Integer.valueOf(400), messages.get(4).getStatusCode());
         assertTrue(messages.get(4).isErrorStatus());
