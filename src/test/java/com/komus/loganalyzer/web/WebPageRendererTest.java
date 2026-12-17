@@ -63,6 +63,10 @@ class WebPageRendererTest {
         // Stats and downloads stay outside/above the accordions.
         assertTrue(html.indexOf("Скачать error_logs_*.txt") < html.indexOf("<details class=\"accordion\" open>"));
         assertTrue(html.indexOf("class=\"stats\"") < html.indexOf("<details class=\"accordion\" open>"));
+        // The summary marker is custom-drawn inside the header, never outside the block:
+        assertTrue(html.contains("summary.accordion-head::-webkit-details-marker{display:none}"));
+        assertTrue(html.contains("summary.accordion-head::before"));
+        assertFalse(html.contains("list-style-position:outside"));
     }
 
     @Test
