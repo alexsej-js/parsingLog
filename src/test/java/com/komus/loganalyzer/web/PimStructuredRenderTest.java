@@ -42,8 +42,8 @@ class PimStructuredRenderTest {
         assertTrue(html.contains("badge badge-status-ok\">HTTP 200</span>"));
         assertTrue(html.contains("<table class=\"kv\""));
         assertTrue(html.contains("Тело запроса"));
-        assertTrue(html.contains("Совпадающие ошибки (основной лог ↔ PIM)"));
-        assertTrue(html.contains("та же ошибка в основном логе"));
+        assertTrue(html.contains("Ошибка/исключение из основного лога"));
+        assertTrue(html.contains("есть в основном логе"));
         assertTrue(html.contains("одинаковое исключение IllegalStateException"));
         assertTrue(html.contains("Код 500:")); // main log still decodes handbook codes
         assertFalse(html.contains("из справочника")); // PIM never links via the handbook
