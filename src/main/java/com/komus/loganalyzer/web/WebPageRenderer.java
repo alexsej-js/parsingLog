@@ -95,6 +95,7 @@ public final class WebPageRenderer {
             + "details.accordion[open]>summary.accordion-head::before{transform:rotate(90deg)}"
             + "details.accordion[open]>summary.accordion-head{margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:8px}"
             + "summary.accordion-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+            + ".oc-group{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:8px 0}.oc-head{margin-bottom:4px}.oc-codes{color:#7a3b00;font-weight:600;margin:2px 0}"
             + ".pim-scroll{overflow:auto;max-height:560px;border:1px solid var(--border);border-radius:8px;margin:10px 0}"
             + "table.pim-table th:nth-child(1),table.pim-table td:nth-child(1){min-width:132px}"
             + "table.pim-table th:nth-child(2),table.pim-table td:nth-child(2){min-width:92px}table.pim-table th:nth-child(3),table.pim-table td:nth-child(3){min-width:92px}"
@@ -258,6 +259,55 @@ public final class WebPageRenderer {
             h.append("<p class=\"empty\">PIM-лог в этом запуске не запрашивался.</p>");
         }
         h.append("</details>");
+    }
+
+    private static void appendOrderCartSection(StringBuilder h,
+            java.util.List<com.komus.loganalyzer.model.OrderCartGroup> groups, boolean orders) {
+        java.util.List<com.komus.loganalyzer.model.OrderCartGroup> section =
+                new java.util.ArrayList<com.komus.loganalyzer.model.OrderCartGroup>();
+        for (com.komus.loganalyzer.model.OrderCartGroup g : groups) {
+            if (orders ? g.hasOrder() : (!g.hasOrder() && g.hasCart())) {
+                section.add(g);
+            }
+        }
+        if (!orders) {
+            // Groups with neither order nor cart kind go last, unlabelled as carts.
+            for (com.komus.loganalyzer.model.OrderCartGroup g : groups) {
+                if (!g.hasOrder() && !g.hasCart()) {
+                    section.add(g);
+                }
+            }
+        }
+        if (section.isEmpty()) {
+            return;
+        }
+        h.append("<h4>").append(orders ? "Заказы" : "Корзины").append(" (групп: ")
+                .append(section.size()).append(")</h4>");
+        for (com.komus.loganalyzer.model.OrderCartGroup g : section) {
+            h.append("<div class=\"oc-group\"><div class=\"oc-head\"><strong>")
+                    .append(g.hasOrder() ? "Заказ " : (g.hasCart() ? "Корзина " : "Запись "))
+                    .append(g.getId() == null ? "без ID" : esc(g.getId())).append("</strong> · строк: ")
+                    .append(g.getEntries().size());
+            if (g.isCartWithoutOrder()) {
+                h.append(" <span class=\"badge badge-high\">Не дошла до заказа</span>");
+            }
+            h.append("</div>");
+            for (com.komus.loganalyzer.reference.ErrorCodeMatch match : g.getCodeMatches()) {
+                h.append("<div class=\"oc-codes\">").append(esc(match.format())).append("</div>");
+            }
+            h.append("<pre tabindex=\"0\" aria-label=\"Строки группы\">");
+            for (OrderCartLogEntry oce : g.getEntries()) {
+                LogEntry e = oce.getEntry();
+                h.append('[').append(oce.getKind().name()).append("] ");
+                if (!oce.getIds().isEmpty()) {
+                    h.append("ID: ").append(esc(oce.getIds().toString())).append(' ');
+                }
+                h.append(esc(e.getTimestamp())).append(" | ").append(esc(e.getLevel()))
+                        .append(" | ").append(esc(e.getLogger())).append(" | ")
+                        .append(esc(e.getMessage())).append('\n');
+            }
+            h.append("</pre></div>");
+        }
     }
 
     private static void appendStructuredPim(StringBuilder h, LogAnalysisResult r) {
@@ -507,44 +557,34 @@ public final class WebPageRenderer {
         }
 
         h.append("</details>");
-        int orderCount = 0;
-        int cartCount = 0;
-        for (OrderCartLogEntry oce : r.getOrderCartLogs()) {
-            if (oce.getKind() == com.komus.loganalyzer.model.OrderCartKind.ORDER) {
-                orderCount++;
-            } else if (oce.getKind() == com.komus.loganalyzer.model.OrderCartKind.CART) {
-                cartCount++;
+        java.util.List<com.komus.loganalyzer.model.OrderCartGroup> ocGroups =
+                com.komus.loganalyzer.model.OrderCartGroup.group(r.getOrderCartLogs());
+        int orderGroups = 0;
+        int cartGroups = 0;
+        int cartsWithoutOrder = 0;
+        for (com.komus.loganalyzer.model.OrderCartGroup g : ocGroups) {
+            if (g.hasOrder()) {
+                orderGroups++;
+            } else if (g.hasCart()) {
+                cartGroups++;
+            }
+            if (g.isCartWithoutOrder()) {
+                cartsWithoutOrder++;
             }
         }
         h.append("<details class=\"accordion\"><summary class=\"accordion-head\">Заказы и корзины ")
-                .append("<span class=\"badge\">").append(r.getOrderCartLogs().size()).append(" записей · заказов: ")
-                .append(orderCount).append(" · корзин: ").append(cartCount)
+                .append("<span class=\"badge\">").append(r.getOrderCartLogs().size()).append(" записей · групп заказов: ")
+                .append(orderGroups).append(" · групп корзин: ").append(cartGroups)
+                .append(" · корзин без заказа: ").append(cartsWithoutOrder)
                 .append(" · уникальных ID: ").append(r.getUniqueOrderCartIdCount()).append("</span></summary>");
         if (r.getOrderCartLogs().isEmpty()) {
             h.append("<p class=\"empty\">Записей не найдено.</p>");
         } else {
-            h.append("<pre tabindex=\"0\" aria-label=\"Превью заказов и корзин\">");
-            int n = Math.min(PREVIEW_LIMIT, r.getOrderCartLogs().size());
-            for (int i = 0; i < n; i++) {
-                OrderCartLogEntry oce = r.getOrderCartLogs().get(i);
-                LogEntry e = oce.getEntry();
-                h.append('[').append(oce.getKind().name()).append("] ");
-                if (!oce.getIds().isEmpty()) {
-                    h.append("ID: ").append(esc(oce.getIds().toString())).append(' ');
-                }
-                h.append(esc(e.getTimestamp())).append(" | ").append(esc(e.getLevel()))
-                        .append(" | ").append(esc(e.getLogger())).append(" | ")
-                        .append(esc(e.getMessage())).append('\n');
-                for (com.komus.loganalyzer.reference.ErrorCodeMatch match : oce.getCodeMatches()) {
-                    h.append("    ").append(esc(match.format())).append('\n');
-                }
-            }
-            h.append("</pre>");
-            if (r.getOrderCartLogs().size() > PREVIEW_LIMIT) {
-                h.append("<p class=\"hint\">Показаны первые ").append(PREVIEW_LIMIT)
-                        .append(" записей из ").append(r.getOrderCartLogs().size())
-                        .append(" — полностью в скачанном отчёте.</p>");
-            }
+            h.append("<p class=\"hint\">Пометка «Не дошла до заказа» — эвристика по этому фрагменту лога: ")
+                    .append("у ID есть только строки корзины и нет строк заказа с тем же ID. Заказ мог быть ")
+                    .append("создан вне фрагмента или под другим номером.</p>");
+            appendOrderCartSection(h, ocGroups, true);
+            appendOrderCartSection(h, ocGroups, false);
         }
         h.append("</details>");
         h.append("</section>");
