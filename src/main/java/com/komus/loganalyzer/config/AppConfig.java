@@ -104,7 +104,12 @@ public final class AppConfig {
             throw new IllegalArgumentException("tail.lines must be > 0");
         }
         try {
-            LocalDate.parse(logDate, LOG_DATE);
+            // Strict: 8 digits and a real calendar date (the date is embedded into scripts).
+            if (logDate == null || !logDate.matches("\\d{8}")) {
+                throw new DateTimeParseException("not yyyyMMdd", String.valueOf(logDate), 0);
+            }
+            LocalDate.parse(logDate, DateTimeFormatter.ofPattern("uuuuMMdd")
+                    .withResolverStyle(java.time.format.ResolverStyle.STRICT));
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("log.date must be yyyyMMdd, got: " + logDate);
         }

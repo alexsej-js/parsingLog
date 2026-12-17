@@ -33,20 +33,40 @@ class LocalLogServerTest {
             "ERROR | hybris | http-8080 | 2026-08-04 12:00:01.123 | Something failed",
             "INFO | OrderFacade | http-8080 | 2026-08-04 12:00:03.123 | order 204961996 placed");
 
+    private static final String PIM_TEXT = "PIM-LINE-1 integration ok\nPIM-LINE-2 order exported";
+
     private HttpServer stub;
     private LocalLogServer app;
     private volatile int stubMode; // 0 ok, 1 unauthorized, 2 empty, 3 stacktrace
+    private volatile int pimMode; // 0 ok, 1 http 500, 2 empty
 
     @BeforeEach
     void setUp() throws Exception {
         stubMode = 0;
+        pimMode = 0;
         stub = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         stub.createContext("/hac/console/scripting/execute", new HttpHandler() {
             @Override public void handle(HttpExchange ex) throws IOException {
-                drain(ex);
+                String requestBody = readBodyText(ex);
                 ObjectMapper mapper = new ObjectMapper();
                 ObjectNode json = mapper.createObjectNode();
                 int code = 200;
+                if (requestBody.contains("pim-")) {
+                    if (pimMode == 1) {
+                        code = 500;
+                        json.put("outputText", "");
+                    } else if (pimMode == 2) {
+                        json.put("outputText", "");
+                    } else {
+                        json.put("outputText", PIM_TEXT);
+                    }
+                    byte[] pimBytes = mapper.writeValueAsBytes(json);
+                    ex.getResponseHeaders().set("Content-Type", "application/json");
+                    ex.sendResponseHeaders(code, pimBytes.length);
+                    OutputStream pimOut = ex.getResponseBody();
+                    try { pimOut.write(pimBytes); } finally { pimOut.close(); }
+                    return;
+                }
                 if (stubMode == 1) {
                     code = 401;
                     json.put("outputText", "");
@@ -142,6 +162,36 @@ class LocalLogServerTest {
         int start = contentDisposition.indexOf("filename=\"");
         int end = contentDisposition.indexOf('"', start + 10);
         return contentDisposition.substring(start + 10, end);
+    }
+
+    @Test
+    void pimLogRendersInSeparateBlock() throws Exception {
+        Resp r = http("POST", "/parse", formBody(PASSWORD), null, null);
+        assertEquals(200, r.code);
+        assertTrue(r.body.contains("Логи PIM"));
+        assertTrue(r.body.contains("PIM-LINE-1 integration ok"));
+        assertTrue(r.body.contains("Всего строк"));
+        assertFalse(r.body.contains(PASSWORD));
+    }
+
+    @Test
+    void pimFailureDoesNotBreakMainResult() throws Exception {
+        pimMode = 1;
+        Resp r = http("POST", "/parse", formBody(PASSWORD), null, null);
+        assertEquals(200, r.code);
+        assertTrue(r.body.contains("Всего строк"));
+        assertTrue(r.body.contains("Не удалось получить PIM-лог"));
+        assertFalse(r.body.contains(PASSWORD));
+    }
+
+    @Test
+    void pimEmptyShowsCalmMessageNotFakeSuccess() throws Exception {
+        pimMode = 2;
+        Resp r = http("POST", "/parse", formBody(PASSWORD), null, null);
+        assertEquals(200, r.code);
+        assertTrue(r.body.contains("Всего строк"));
+        assertTrue(r.body.contains("PIM-лог за выбранную дату пуст"));
+        assertFalse(r.body.contains("PIM-LINE-1"));
     }
 
     @Test
@@ -257,10 +307,8 @@ class LocalLogServerTest {
         return r;
     }
 
-    private static void drain(HttpExchange ex) throws IOException {
-        InputStream in = ex.getRequestBody();
-        byte[] buf = new byte[4096];
-        while (in.read(buf) != -1) { /* discard */ }
+    private static String readBodyText(HttpExchange ex) throws IOException {
+        return new String(readAll(ex.getRequestBody()), StandardCharsets.UTF_8);
     }
 
     private static byte[] readAll(InputStream in) throws IOException {

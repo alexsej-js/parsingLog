@@ -79,12 +79,56 @@ public final class HacLogClient {
         }
     }
 
+    /** PIM tail is fixed at 1000 lines, as in the user's PIM script (not tied to the console tail). */
+    public static final int PIM_TAIL_LINES = 1000;
+
+    private static final java.time.format.DateTimeFormatter STRICT_LOG_DATE =
+            java.time.format.DateTimeFormatter.ofPattern("uuuuMMdd")
+                    .withResolverStyle(java.time.format.ResolverStyle.STRICT);
+
+    /**
+     * Strict YYYYMMDD validation (8 digits, real calendar date). The date is embedded
+     * into a Groovy script and a shell tail command, so nothing else may pass through.
+     */
+    static void validateLogDate(String logDate) {
+        if (logDate == null || !logDate.matches("\\d{8}")) {
+            throw new IllegalArgumentException("log.date must be yyyyMMdd (8 digits), got: " + logDate);
+        }
+        try {
+            java.time.LocalDate.parse(logDate, STRICT_LOG_DATE);
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new IllegalArgumentException("log.date is not a real calendar date: " + logDate);
+        }
+    }
+
+    static String buildConsoleScript(int tailLines, String logDate) {
+        validateLogDate(logDate);
+        if (tailLines <= 0) {
+            throw new IllegalArgumentException("tail.lines must be > 0");
+        }
+        return "println \"tail -n " + tailLines
+                + " ../../../../log/tomcat/console-" + logDate + ".log\".execute().text";
+    }
+
+    static String buildPimScript(String logDate) {
+        validateLogDate(logDate);
+        return "println \"tail -n " + PIM_TAIL_LINES
+                + " ../../../../log/integration/pim/pim-" + logDate + ".log\".execute().text";
+    }
+
     /**
      * Returns raw log text from HAC {@code outputText}.
      */
     public String fetchConsoleLog() throws IOException {
-        String script = "println \"tail -n " + config.getTailLines()
-                + " ../../../../log/tomcat/console-" + config.getLogDate() + ".log\".execute().text";
+        return executeScript(buildConsoleScript(config.getTailLines(), config.getLogDate()));
+    }
+
+    /** Returns raw PIM log text (tail 1000) for the same configured date. */
+    public String fetchPimLog() throws IOException {
+        return executeScript(buildPimScript(config.getLogDate()));
+    }
+
+    private String executeScript(String script) throws IOException {
         String body = "script=" + urlEncode(script) + "&scriptType=groovy&commit=false";
 
         Request request = new Request.Builder()

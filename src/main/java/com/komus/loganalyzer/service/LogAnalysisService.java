@@ -29,8 +29,20 @@ public final class LogAnalysisService {
     public LogAnalysisResult run(AppConfig config, boolean includeErrors, boolean includeOrderCart)
             throws IOException {
         config.validate();
-        String logText = new HacLogClient(config).fetchConsoleLog();
-        return analyze(logText, config, includeErrors, includeOrderCart);
+        HacLogClient client = new HacLogClient(config);
+        String logText = client.fetchConsoleLog();
+        LogAnalysisResult result = analyze(logText, config, includeErrors, includeOrderCart);
+        // PIM is best-effort: its failure must not break the main result.
+        try {
+            String pimText = client.fetchPimLog();
+            return result.withPim(pimText, "");
+        } catch (Exception pimFailure) {
+            String message = pimFailure.getMessage();
+            if (message == null || message.trim().isEmpty()) {
+                message = pimFailure.getClass().getSimpleName();
+            }
+            return result.withPim("", message.length() > 300 ? message.substring(0, 300) : message);
+        }
     }
 
     /** Analyzes already-fetched log text; builds the same report the CLI writes to disk. */

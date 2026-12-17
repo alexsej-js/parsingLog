@@ -101,6 +101,26 @@ class WebPageRendererTest {
     }
 
     @Test
+    void pimBlockIsSeparateAndShowsErrorCalmly() {
+        AppConfig config = AppConfig.builder()
+                .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")
+                .username("alice").password("pw").tailLines(100).logDate("20261217").build();
+        LogAnalysisResult withPim = new LogAnalysisService().analyze(
+                "ERROR | svc | t | 2026-08-04 12:00:01.123 | boom", config, true, true)
+                .withPim("PIM raw line", "");
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), withPim, "alice", null, null, false);
+        assertTrue(html.contains("Логи PIM"));
+        assertTrue(html.contains("PIM raw line"));
+
+        LogAnalysisResult pimFailed = new LogAnalysisService().analyze(
+                "ERROR | svc | t | 2026-08-04 12:00:01.123 | boom", config, true, true)
+                .withPim("", "Field outputText is empty. Log file may be missing for date 20261217");
+        String failedHtml = WebPageRenderer.render(StandCatalog.defaults(), form(), pimFailed, "alice", null, null, false);
+        assertTrue(failedHtml.contains("PIM-лог за выбранную дату пуст"));
+        assertTrue(failedHtml.contains("Всего строк"));
+    }
+
+    @Test
     void errorAndInfoHaveAlertRoles() {
         String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null,
                 "Что-то пошло не так", "Готово", true);
