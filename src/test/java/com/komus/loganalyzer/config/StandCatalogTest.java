@@ -25,7 +25,15 @@ class StandCatalogTest {
         assertEquals(
                 "https://s1q-qa-hybris1.komus.net:9002/hac/console/scripting/execute",
                 catalog.resolveHacUrl("3.1"));
-        assertEquals(7, catalog.asMap().size());
+        assertEquals(
+                "https://m2h-qa-hybris1.komus.net:9002/hac/console/scripting/execute",
+                catalog.resolveHacUrl("m2h-qa-hybris1"));
+        assertEquals(
+                "https://m2h-qa-hybris2.komus.net:9002/hac/console/scripting/execute",
+                catalog.resolveHacUrl("m2h-qa-hybris2"));
+        assertTrue(catalog.contains("m2h-qa-hybris1"));
+        assertTrue(catalog.contains("m2h-qa-hybris2"));
+        assertEquals(9, catalog.asMap().size());
     }
 
     @Test
