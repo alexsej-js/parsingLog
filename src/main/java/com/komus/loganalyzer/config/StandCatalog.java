@@ -32,6 +32,8 @@ public final class StandCatalog {
         map.put("2.1", "https://l5j-qa-hybris1.komus.net:9002");
         map.put("3.1", "https://s1q-qa-hybris1.komus.net:9002");
         map.put("3.2", "https://s1q-qa-hybris2.komus.net:9002");
+        map.put("m2h-qa-hybris1", "https://m2h-qa-hybris1.komus.net:9002");
+        map.put("m2h-qa-hybris2", "https://m2h-qa-hybris2.komus.net:9002");
         return new StandCatalog(map);
     }
 

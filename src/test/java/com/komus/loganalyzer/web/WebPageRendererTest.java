@@ -39,6 +39,15 @@ class WebPageRendererTest {
     }
 
     @Test
+    void standSelectListsM2hQaStands() {
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null, null, null, false);
+        assertTrue(html.contains("<option value=\"m2h-qa-hybris1\""));
+        assertTrue(html.contains("m2h-qa-hybris1 — https://m2h-qa-hybris1.komus.net:9002"));
+        assertTrue(html.contains("<option value=\"m2h-qa-hybris2\""));
+        assertTrue(html.contains("m2h-qa-hybris2 — https://m2h-qa-hybris2.komus.net:9002"));
+    }
+
+    @Test
     void rendersResultStatsAndEscapesLogText() {
         AppConfig config = AppConfig.builder()
                 .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")

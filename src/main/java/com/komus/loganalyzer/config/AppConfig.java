@@ -354,6 +354,8 @@ public final class AppConfig {
         System.out.println("  2.1 → https://l5j-qa-hybris1.komus.net:9002");
         System.out.println("  3.1 → https://s1q-qa-hybris1.komus.net:9002");
         System.out.println("  3.2 → https://s1q-qa-hybris2.komus.net:9002");
+        System.out.println("  m2h-qa-hybris1 → https://m2h-qa-hybris1.komus.net:9002");
+        System.out.println("  m2h-qa-hybris2 → https://m2h-qa-hybris2.komus.net:9002");
         System.out.println();
         System.out.println("Env: STAND_CODE, HAC_URL, HAC_USERNAME, HAC_PASSWORD, LOG_DATE, TAIL_LINES, HTTP_INSECURE_SSL");
     }
