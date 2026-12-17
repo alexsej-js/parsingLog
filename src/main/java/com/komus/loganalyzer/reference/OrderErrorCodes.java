@@ -27,13 +27,19 @@ import java.util.regex.Pattern;
  *       that prefix is stripped on load because output already prints "Код N:".</li>
  * </ul>
  *
- * <p>Matching is token-based: a code must appear as a whole numeric token
- * (not inside longer numbers, PKs, dates or times), so noise lines do not get
- * decoded merely for containing digits.
+ * <p>Matching is deliberately conservative: a number counts as a handbook code
+ * only in an explicit error-code context — immediately after a marker word
+ * ("код", "код ошибки", code, errorCode, returnCode, responseCode) plus an
+ * optional separator. Bare numbers anywhere else (stack-trace line numbers
+ * like {@code Protocol.java:142}, versions like {@code jedis-3.8.0}, dates,
+ * times, ports, counters) are never decoded: missing a code without context
+ * is better than attributing an Elite order code to an unrelated incident.
  */
 public final class OrderErrorCodes {
 
     private static final Pattern NUMBER_TOKEN = Pattern.compile("-?\\d+");
+    private static final Pattern CODE_MARKER = Pattern.compile(
+            "(?i)(?:код(?:\\s+ошибки)?|error_?code|return_?code|response_?code|code)\\s*[:=#]?\\s*$");
 
     private final Map<Integer, List<String>> codeToTexts;
 
@@ -120,9 +126,10 @@ public final class OrderErrorCodes {
     }
 
     /**
-     * Finds handbook codes mentioned in the text as whole numeric tokens.
-     * Tokens glued to digits, '.', '/' or ':' (longer numbers, PKs, dates, times)
-     * are skipped. Returns matches in order of appearance, at most one per code.
+     * Finds handbook codes mentioned in the text in explicit error-code context
+     * (see class doc). Tokens glued to digits, '.', '/' or ':' (longer numbers,
+     * PKs, dates, times) are skipped, as is any number without a marker word
+     * directly before it. Returns matches in order of appearance, at most one per code.
      */
     public List<ErrorCodeMatch> findIn(String text) {
         List<ErrorCodeMatch> result = new ArrayList<ErrorCodeMatch>();
@@ -132,7 +139,7 @@ public final class OrderErrorCodes {
         Matcher m = NUMBER_TOKEN.matcher(text);
         List<Integer> seen = new ArrayList<Integer>();
         while (m.find()) {
-            if (isGlued(text, m.start(), m.end())) {
+            if (isGlued(text, m.start(), m.end()) || !hasCodeMarker(text, m.start())) {
                 continue;
             }
             long value;
@@ -152,6 +159,12 @@ public final class OrderErrorCodes {
             result.add(new ErrorCodeMatch(code, resolveTexts(code, text)));
         }
         return result;
+    }
+
+    /** Marker word ("код", "code", "errorCode", …) directly before the number. */
+    private static boolean hasCodeMarker(String text, int tokenStart) {
+        int from = Math.max(0, tokenStart - 24);
+        return CODE_MARKER.matcher(text.substring(from, tokenStart)).find();
     }
 
     private static boolean isGlued(String text, int start, int end) {
