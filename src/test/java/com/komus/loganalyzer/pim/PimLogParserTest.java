@@ -54,6 +54,24 @@ class PimLogParserTest {
         assertTrue(messages.get(4).isErrorStatus());
     }
 
+    private static final String ECS = "{\"@timestamp\":\"2026-12-17T09:55:56.103Z\",\"log.level\": \"INFO\", \"message\":{\"request\":{\"classificationAttribute\":{\"code\":\"99110000\"}},\"headers\":{\"content-type\":\"application/json\",\"postman-token\":\"ae2a74fe-token\",\"host\":\"pim:9002\"},\"httpStatusCode\":400,\"httpMethod\":\"POST\",\"odataResponse\":{\"error\":{\"code\":\"missing_nav_property\",\"message\":{\"lang\":\"en\",\"value\":\"Item referenced by attribute [classificationAttribute] in [ClassAttributeAssignment] item does not exist in the system.\"}}}}}";
+
+    @Test
+    void ecsJsonLineIsStructuredIntoStatusHeadersAndBodies() {
+        List<PimMessage> messages = new PimLogParser().parse(ECS);
+        assertEquals(1, messages.size());
+        PimMessage m = messages.get(0);
+        assertEquals(Integer.valueOf(400), m.getStatusCode());
+        assertTrue(m.isErrorStatus());
+        assertEquals("application/json", m.getHeaders().get("content-type"));
+        assertEquals("***", m.getHeaders().get("postman-token"));
+        assertEquals(2, m.getJsonBlocks().size());
+        assertEquals("Тело запроса", m.getJsonBlocks().get(0).getLabel());
+        assertEquals("Тело ответа", m.getJsonBlocks().get(1).getLabel());
+        assertFalse(m.getErrorTexts().isEmpty());
+        assertTrue(m.getErrorTexts().get(0).contains("does not exist in the system"));
+    }
+
     @Test
     void nonJsonAndGarbageDoNotFail() {
         List<PimMessage> messages = new PimLogParser().parse("just a line\n{broken json\nanother");
