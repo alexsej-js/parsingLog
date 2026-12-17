@@ -237,6 +237,9 @@ public final class WebPageRenderer {
                 h.append(esc(e.getTimestamp())).append(" | ").append(esc(e.getLevel()))
                         .append(" | ").append(esc(e.getLogger())).append(" | ")
                         .append(esc(e.getMessage())).append('\n');
+                if (!g.getRootCause().isEmpty()) {
+                    h.append("    Первопричина: ").append(esc(g.getRootCause())).append('\n');
+                }
             }
             h.append("</pre>");
             if (r.getErrorGroups().size() > PREVIEW_LIMIT) {

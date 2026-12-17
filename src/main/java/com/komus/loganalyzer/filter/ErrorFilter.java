@@ -125,6 +125,165 @@ public final class ErrorFilter {
         return message.contains("No requests found");
     }
 
+    private static final java.util.regex.Pattern EXCEPTION_LINE = java.util.regex.Pattern.compile(
+            "^[a-zA-Z_$][\\w.$]*(Exception|Error|Throwable)(:|\\s|$)");
+
+    private static final java.util.regex.Pattern IPV4 = java.util.regex.Pattern.compile(
+            "\\b\\d{1,3}(\\.\\d{1,3}){3}\\b");
+
+    /**
+     * Assembles multi-line incidents: an error header plus following continuation lines
+     * (exception lines, {@code Caused by} chain, stack frames) form one incident.
+     * Continuations with no preceding header (truncated log head) are dropped.
+     * A second error header with the same timestamp as the current incident is treated
+     * as part of that incident (Hybris logs all lines of one incident with one timestamp).
+     * Result is sorted newest-first by header index.
+     */
+    public java.util.List<com.komus.loganalyzer.model.LogIncident> findIncidents(
+            java.util.List<LogEntry> entries) {
+        java.util.List<com.komus.loganalyzer.model.LogIncident> incidents =
+                new java.util.ArrayList<com.komus.loganalyzer.model.LogIncident>();
+        if (entries == null || entries.isEmpty()) {
+            return incidents;
+        }
+        java.util.List<IncidentBuilder> builders = new java.util.ArrayList<IncidentBuilder>();
+        IncidentBuilder current = null;
+        for (LogEntry entry : entries) {
+            if (isNoise(entry)) {
+                if (entry.isParsed()) {
+                    current = null;
+                }
+                continue;
+            }
+            if (isContinuation(entry, current)) {
+                if (current != null) {
+                    current.attach(entry, isStackTrace(entry.getMessage()));
+                }
+                continue;
+            }
+            if (isError(entry)) {
+                if (current != null && sameTimestamp(current.head, entry)) {
+                    current.attachHeader(entry);
+                } else {
+                    current = new IncidentBuilder(entry);
+                    builders.add(current);
+                }
+                continue;
+            }
+            current = null;
+        }
+        for (IncidentBuilder builder : builders) {
+            incidents.add(builder.build());
+        }
+        incidents.sort(new Comparator<com.komus.loganalyzer.model.LogIncident>() {
+            @Override
+            public int compare(com.komus.loganalyzer.model.LogIncident a,
+                               com.komus.loganalyzer.model.LogIncident b) {
+                return Integer.compare(b.getHead().getIndex(), a.getHead().getIndex());
+            }
+        });
+        return incidents;
+    }
+
+    private boolean isContinuation(LogEntry entry, IncidentBuilder current) {
+        if (entry.isParsed()) {
+            return false;
+        }
+        String message = entry.getMessage() == null ? "" : entry.getMessage().trim();
+        if (isStackTrace(message) || message.startsWith("Caused by:")
+                || EXCEPTION_LINE.matcher(message).find()) {
+            return true;
+        }
+        return current != null && sameTimestamp(current.head, entry);
+    }
+
+    private static boolean sameTimestamp(LogEntry a, LogEntry b) {
+        return a != null && b != null
+                && !a.getTimestamp().isEmpty()
+                && a.getTimestamp().equals(b.getTimestamp());
+    }
+
+    /**
+     * Groups incidents by root cause when present (last {@code Caused by}: exception class
+     * + normalized message, IPs masked, message codes preserved), otherwise by the header's
+     * level+logger+normalized message. Representative is the newest incident of the group.
+     */
+    public java.util.List<ErrorGroup> groupIncidents(
+            java.util.List<com.komus.loganalyzer.model.LogIncident> incidentsNewestFirst) {
+        java.util.List<ErrorGroup> result = new ArrayList<ErrorGroup>();
+        if (incidentsNewestFirst == null || incidentsNewestFirst.isEmpty()) {
+            return result;
+        }
+        Map<String, MutableGroup> groups = new LinkedHashMap<String, MutableGroup>();
+        Map<String, com.komus.loganalyzer.model.LogIncident> representatives =
+                new LinkedHashMap<String, com.komus.loganalyzer.model.LogIncident>();
+        for (com.komus.loganalyzer.model.LogIncident incident : incidentsNewestFirst) {
+            String key = incidentKey(incident);
+            MutableGroup group = groups.get(key);
+            if (group == null) {
+                groups.put(key, new MutableGroup(incident.getHead()));
+                representatives.put(key, incident);
+            } else {
+                group.count++;
+            }
+        }
+        for (Map.Entry<String, MutableGroup> e : groups.entrySet()) {
+            com.komus.loganalyzer.model.LogIncident rep = representatives.get(e.getKey());
+            result.add(new ErrorGroup(rep.getHead(), e.getValue().count,
+                    rep.getRootCause(), rep.getContextLines()));
+        }
+        return result;
+    }
+
+    static String incidentKey(com.komus.loganalyzer.model.LogIncident incident) {
+        String rootCause = incident.getRootCause();
+        if (rootCause != null && !rootCause.trim().isEmpty()) {
+            String rc = rootCause.trim();
+            if (rc.startsWith("Caused by:")) {
+                rc = rc.substring("Caused by:".length()).trim();
+            }
+            rc = IPV4.matcher(rc).replaceAll("<ip>");
+            int colon = rc.indexOf(':');
+            String exceptionClass = colon >= 0 ? rc.substring(0, colon).trim() : rc;
+            String detail = colon >= 0 ? rc.substring(colon + 1).trim() : "";
+            String normalized = new LogEntry(0, "X", "", "", detail, true).dedupKey();
+            return "RC|" + exceptionClass + "|" + normalized;
+        }
+        LogEntry head = incident.getHead();
+        return "H|" + head.dedupKey() + "|" + head.getLogger();
+    }
+
+    private static final class IncidentBuilder {
+        private final LogEntry head;
+        private final java.util.List<String> contextLines = new java.util.ArrayList<String>();
+        private String rootCause = "";
+        private int stackTraceLineCount;
+
+        IncidentBuilder(LogEntry head) {
+            this.head = head;
+        }
+
+        void attach(LogEntry entry, boolean stackTrace) {
+            contextLines.add(entry.getMessage());
+            String message = entry.getMessage() == null ? "" : entry.getMessage().trim();
+            if (message.startsWith("Caused by:")) {
+                rootCause = message;
+            }
+            if (stackTrace) {
+                stackTraceLineCount++;
+            }
+        }
+
+        void attachHeader(LogEntry entry) {
+            contextLines.add(entry.getLevel() + " [" + entry.getLogger() + "] " + entry.getMessage());
+        }
+
+        com.komus.loganalyzer.model.LogIncident build() {
+            return new com.komus.loganalyzer.model.LogIncident(
+                    head, contextLines, rootCause, stackTraceLineCount);
+        }
+    }
+
     private static final class MutableGroup {
         private final LogEntry representative;
         private int count = 1;
