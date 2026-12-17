@@ -28,6 +28,17 @@ public final class OrderCartFilter {
     /** Komus-style 9-digit order/cart codes: 204961996 */
     private static final Pattern KOMUS_NINE_DIGIT_ID = Pattern.compile("\\b(20\\d{7})\\b");
 
+    /**
+     * Trailing/contextual mention: a number right next to an order/cart word
+     * ("for order 2123098955", "for Cart 2123098955", "cart #: 2123098955",
+     * "in cart(2123098955):", "Order with code: 2123098955"). The gap may not
+     * cross other digits, so unrelated long numbers elsewhere in the line
+     * (payloads, PKs) are never taken as IDs.
+     */
+    private static final Pattern CONTEXTUAL_ID = Pattern.compile(
+            "(?i)\\b(?:order|cart)\\b[^0-9]{0,24}?(\\d{6,12})\\b"
+    );
+
     private static final Pattern ORDER_KEYWORD = Pattern.compile(
             "(?i)\\border\\b|ordermodel|abstractorder|placeorder|orderindex|orderuser|"
                     + "orderfacade|ordercontroller|orderservice|checkoutorder|"
@@ -129,6 +140,11 @@ public final class OrderCartFilter {
         Matcher explicit = EXPLICIT_ID.matcher(text);
         while (explicit.find()) {
             ids.add(explicit.group(2));
+        }
+
+        Matcher contextual = CONTEXTUAL_ID.matcher(text);
+        while (contextual.find()) {
+            ids.add(contextual.group(1));
         }
 
         Matcher nineDigit = KOMUS_NINE_DIGIT_ID.matcher(text);
