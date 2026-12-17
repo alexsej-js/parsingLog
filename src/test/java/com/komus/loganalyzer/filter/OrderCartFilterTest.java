@@ -49,6 +49,46 @@ class OrderCartFilterTest {
     }
 
     @Test
+    void findsTrailingOrderCartIdsFromUserExamples() {
+        String[] lines = {
+                "[ASYNC CALL 21_Selected_OrderAsyncCall2Process for order 2123098955",
+                "Bonuses are not available for order 2123098955.",
+                "Order with code: 2123098955",
+                "2 interface request for cart #: 2123098955",
+                "Set-up furniture assembly costs null for Cart 2123098955",
+                "delivery price in cart(2123098955): 0.0",
+                "something failed for cart 2123098955",
+        };
+        for (String line : lines) {
+            java.util.List<OrderCartLogEntry> found = filter.findOrderCartLogs(
+                    java.util.Collections.singletonList(
+                            LogEntry.parsed(1, "INFO", "svc", "2026-12-17 12:00:00", line)));
+            assertEquals(1, found.size(), line);
+            assertEquals("2123098955", found.get(0).getPrimaryId(), line);
+        }
+    }
+
+    @Test
+    void explicitIdWinsOverTrailingMention() {
+        java.util.List<OrderCartLogEntry> found = filter.findOrderCartLogs(
+                java.util.Collections.singletonList(LogEntry.parsed(1, "INFO", "svc",
+                        "2026-12-17 12:00:00", "orderId=999000111 confirmed for order 2123098955")));
+        assertEquals("999000111", found.get(0).getPrimaryId());
+    }
+
+    @Test
+    void payloadNumberWithoutOrderCartNearbyIsNotAnId() {
+        java.util.List<OrderCartLogEntry> found = filter.findOrderCartLogs(
+                java.util.Collections.singletonList(LogEntry.parsed(1, "INFO", "svc",
+                        "2026-12-17 12:00:00", "order processing payload-[100552389545505] done")));
+        assertEquals(1, found.size()); // line is order-related by keyword…
+        assertTrue(found.get(0).getIds().isEmpty()); // …but the payload number is not an ID
+        assertTrue(filter.findOrderCartLogs(java.util.Collections.singletonList(
+                LogEntry.parsed(1, "INFO", "svc", "2026-12-17 12:00:00",
+                        "payload-[100552389545505] received"))).isEmpty());
+    }
+
+    @Test
     void ignoresUnrelatedLines() {
         LogEntry entry = LogEntry.parsed(1, "INFO", "DeviceFacade", "12:00", "started successfully");
         assertTrue(filter.findOrderCartLogs(Collections.singletonList(entry)).isEmpty());
