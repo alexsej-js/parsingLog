@@ -229,6 +229,13 @@ public final class ErrorReportWriter {
                         entry.getIndex(),
                         entry.getMessage()));
             }
+            if (!group.getRootCause().isEmpty()) {
+                result.append("    Первопричина: ").append(group.getRootCause()).append('\n');
+            }
+            if (!group.getContextLines().isEmpty()) {
+                result.append("    Контекст инцидента: ")
+                        .append(group.getContextLines().size()).append(" строк\n");
+            }
         }
         result.append('\n')
                 .append("Всего вхождений (до группировки): ").append(totalOccurrences).append('\n');

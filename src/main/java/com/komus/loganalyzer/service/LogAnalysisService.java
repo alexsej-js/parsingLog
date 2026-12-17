@@ -42,9 +42,9 @@ public final class LogAnalysisService {
         int errorOccurrences = 0;
         if (includeErrors) {
             ErrorFilter filter = new ErrorFilter();
-            List<LogEntry> errors = filter.findErrors(entries);
-            errorOccurrences = errors.size();
-            groups = filter.deduplicate(errors);
+            java.util.List<com.komus.loganalyzer.model.LogIncident> incidents = filter.findIncidents(entries);
+            errorOccurrences = incidents.size();
+            groups = filter.groupIncidents(incidents);
         }
 
         List<OrderCartLogEntry> orderCartLogs = includeOrderCart

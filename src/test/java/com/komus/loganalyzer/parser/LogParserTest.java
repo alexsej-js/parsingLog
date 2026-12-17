@@ -39,6 +39,40 @@ class LogParserTest {
     }
 
     @Test
+    void parsesWrapperErrorLineWithRealLevelAndLogger() {
+        String line = "INFO   | jvm 1    | main    | 2026/12/17 08:30:11.929 | ERROR [solr indexer thread] "
+                + "[DefaultIndexerWorker] failed to process index items";
+        List<LogEntry> entries = parser.parse(line);
+        assertEquals(1, entries.size());
+        LogEntry e = entries.get(0);
+        assertTrue(e.isParsed());
+        assertEquals("ERROR", e.getLevel());
+        assertEquals("DefaultIndexerWorker", e.getLogger());
+        assertEquals("2026/12/17 08:30:11.929", e.getTimestamp());
+        assertEquals("failed to process index items", e.getMessage());
+    }
+
+    @Test
+    void parsesWrapperLineWithIpAndThread() {
+        String line = "INFO   | jvm 1    | main    | 2026/12/17 08:41:11.432 | WARN  [hybrisHTTP95] "
+                + "[10.0.0.2] [ExtensibleItemEJB] Error decrypting property";
+        LogEntry e = parser.parse(line).get(0);
+        assertEquals("WARN", e.getLevel());
+        assertEquals("ExtensibleItemEJB", e.getLogger());
+    }
+
+    @Test
+    void wrapperContinuationKeepsWrapperTimestamp() {
+        String line = "INFO   | jvm 1    | main    | 2026/12/17 08:30:11.929 | "
+                + "de.hybris.platform.solrfacetsearch.indexer.exceptions.IndexerException: boom";
+        LogEntry e = parser.parse(line).get(0);
+        assertFalse(e.isParsed());
+        assertEquals("RAW", e.getLevel());
+        assertEquals("2026/12/17 08:30:11.929", e.getTimestamp());
+        assertTrue(e.getMessage().startsWith("de.hybris.platform"));
+    }
+
+    @Test
     void keepsUnmatchedAsRaw() {
         List<LogEntry> entries = parser.parse("not a log line at all");
         assertEquals(1, entries.size());

@@ -64,6 +64,45 @@ class ErrorFilterTest {
     }
 
     @Test
+    void defaultLoggerNameIsNotAFaultKeyword() {
+        LogEntry entry = LogEntry.parsed(1, "INFO", "DefaultDeviceDetectionFacade", "12:00", "started");
+        assertFalse(filter.isError(entry));
+        assertTrue(filter.isNoise(LogEntry.parsed(1, "DEBUG", "DefaultDeviceDetectionFacade", "12:00", "Detected device [null]")));
+    }
+
+    @Test
+    void errorCodeZeroIsNotAnError() {
+        LogEntry entry = LogEntry.parsed(1, "INFO", "svc", "12:00", "Completed with errorCode=0, no failures");
+        assertFalse(filter.isError(entry));
+    }
+
+    @Test
+    void exceptionClassNamesStillMatch() {
+        LogEntry entry = LogEntry.raw(1, "de.hybris.platform.solrfacetsearch.indexer.exceptions.IndexerException: boom");
+        assertTrue(filter.isError(entry));
+    }
+
+    @Test
+    void encodedPasswordWarnAndCronCannotPerformStayEvents() {
+        // User decision: these are events, not noise.
+        LogEntry warn = LogEntry.parsed(1, "WARN", "ExtensibleItemEJB", "12:00",
+                "Error decrypting property 'encodedPassword' of item 1000000000022 - probably not encrypted? Using raw value!");
+        assertFalse(filter.isNoise(warn));
+        assertTrue(filter.isError(warn));
+        LogEntry cron = LogEntry.parsed(2, "ERROR", "Job", "12:01",
+                "Cronjob delete-komusOrderIndex-cronJob(1000000000011) cannot be performed yet");
+        assertFalse(filter.isNoise(cron));
+        assertTrue(filter.isError(cron));
+    }
+
+    @Test
+    void parsedErrorMentioningAtComIsNotDroppedAsStackTrace() {
+        List<LogEntry> entries = Arrays.asList(
+                LogEntry.parsed(0, "ERROR", "svc", "12:00", "failed at com.komus.Checkout.placeOrder(Checkout.java:42)"));
+        assertEquals(1, filter.findErrors(entries).size());
+    }
+
+    @Test
     void deduplicatesNormalizedMessages() {
         List<LogEntry> errors = Arrays.asList(
                 LogEntry.parsed(10, "ERROR", "svc", "12:02", "failed order 12345"),
