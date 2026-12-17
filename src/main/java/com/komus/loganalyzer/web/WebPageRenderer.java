@@ -580,9 +580,6 @@ public final class WebPageRenderer {
         if (r.getOrderCartLogs().isEmpty()) {
             h.append("<p class=\"empty\">Записей не найдено.</p>");
         } else {
-            h.append("<p class=\"hint\">Пометка «Не дошла до заказа» — эвристика по этому фрагменту лога: ")
-                    .append("у ID есть только строки корзины и нет строк заказа с тем же ID. Заказ мог быть ")
-                    .append("создан вне фрагмента или под другим номером.</p>");
             appendOrderCartSection(h, ocGroups, true);
             appendOrderCartSection(h, ocGroups, false);
         }
