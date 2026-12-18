@@ -219,40 +219,44 @@ public final class WebPageRenderer {
                 + "else{fallback(text,btn);}};"
                 + "})();</script>");
 
-        appendOmsForm(h);
         if (result != null) {
             appendResult(h, result, null);
             appendPimSection(h, result);
         }
-        if (omsLookup != null) {
-            appendOmsSection(h, omsLookup);
-        }
+        appendOmsSection(h, omsLookup);
         h.append("</div></body></html>");
         return h.toString();
     }
 
-    private static void appendOmsForm(StringBuilder h) {
-        h.append("<section class=\"card\" aria-labelledby=\"omsFormTitle\"><h2 id=\"omsFormTitle\">Заказы ОМС</h2>")
-                .append("<form method=\"post\" action=\"/oms-search\">")
+    private static void appendOmsSection(StringBuilder h, com.komus.loganalyzer.kibana.OmsLookup lookup) {
+        boolean hasHits = lookup != null && !lookup.hasError() && !lookup.getHits().isEmpty();
+        h.append("<details class=\"accordion card\"").append(hasHits ? " open" : "")
+                .append("><summary class=\"accordion-head\" id=\"omsTitle\">Заказы ОМС ");
+        if (lookup == null) {
+            h.append("<span class=\"badge\">поиск по номеру</span>");
+        } else {
+            h.append("<span class=\"badge\">заказ ").append(esc(lookup.getOrderNumber()));
+            if (lookup.hasError()) {
+                h.append(" · ошибка поиска");
+            } else {
+                h.append(" · хитов: ").append(lookup.getHits().size());
+            }
+            h.append("</span>");
+        }
+        h.append("</summary>");
+        h.append("<form method=\"post\" action=\"/oms-search\">")
                 .append("<label for=\"omsOrder\">Номер заказа ОМС</label>")
                 .append("<div class=\"grid\"><div><input id=\"omsOrder\" name=\"omsOrder\" type=\"text\" inputmode=\"numeric\" ")
-                .append("autocomplete=\"off\" placeholder=\"5008174219\" aria-describedby=\"omsHint\"></div>")
+                .append("autocomplete=\"off\" placeholder=\"5008174219\" value=\"")
+                .append(lookup == null ? "" : esc(lookup.getOrderNumber()))
+                .append("\" aria-describedby=\"omsHint\"></div>")
                 .append("<div><button type=\"submit\" class=\"btn btn-primary\">Найти в Kibana</button></div></div>")
                 .append("<p class=\"hint\" id=\"omsHint\">Поиск в Kibana (индекс imk-integration*) по номеру заказа, ")
                 .append("без ограничения по времени: номер уникален. Креды Kibana — из локального config.properties.</p>")
-                .append("</form></section>");
-    }
-
-    private static void appendOmsSection(StringBuilder h, com.komus.loganalyzer.kibana.OmsLookup lookup) {
-        h.append("<details class=\"accordion card\"><summary class=\"accordion-head\" id=\"omsTitle\">Заказы ОМС ")
-                .append("<span class=\"badge\">заказ ").append(esc(lookup.getOrderNumber()));
-        if (lookup.hasError()) {
-            h.append(" · ошибка поиска");
-        } else {
-            h.append(" · хитов: ").append(lookup.getHits().size());
-        }
-        h.append("</span></summary>");
-        if (lookup.hasError()) {
+                .append("</form>");
+        if (lookup == null) {
+            h.append("<p class=\"empty\">Введите номер заказа ОМС и нажмите «Найти в Kibana».</p>");
+        } else if (lookup.hasError()) {
             h.append("<p class=\"empty\">").append(esc(lookup.getError())).append("</p>");
         } else if (lookup.getHits().isEmpty()) {
             h.append("<p class=\"empty\">По номеру ").append(esc(lookup.getOrderNumber()))

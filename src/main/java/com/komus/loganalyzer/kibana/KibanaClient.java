@@ -126,29 +126,139 @@ public final class KibanaClient {
         }
         for (JsonNode hit : hits) {
             JsonNode src = hit.path("_source");
+            if (src.isMissingNode() || src.size() == 0) {
+                src = fieldsAsSource(hit.path("fields"));
+            }
             out.add(new OmsHit(
-                    field(src, "@timestamp", null),
-                    field(src, "xml.specificationNumber", "specificationNumber"),
-                    field(src, "sourceSystem", null),
-                    field(src, "original", null),
+                    textValue(field(src, "@timestamp", null)),
+                    specificationNumber(src),
+                    textValue(firstNonEmpty(field(src, "sourceSystem", null),
+                            recursiveFind(src, "sourceSystem"))),
+                    textValue(firstNonEmpty(field(src, "original", null),
+                            recursiveFind(src, "original"))),
                     src.toString()));
         }
         return out;
     }
 
+    private static JsonNode fieldsAsSource(JsonNode fields) {
+        // hits.fields: {"xml.specificationNumber": ["5008..."], ...} — flatten first values.
+        com.fasterxml.jackson.databind.node.ObjectNode node =
+                new ObjectMapper().createObjectNode();
+        if (fields != null && fields.isObject()) {
+            java.util.Iterator<java.util.Map.Entry<String, JsonNode>> it = fields.fields();
+            while (it.hasNext()) {
+                java.util.Map.Entry<String, JsonNode> e = it.next();
+                if (e.getValue().isArray() && e.getValue().size() > 0) {
+                    node.set(e.getKey(), e.getValue().get(0));
+                }
+            }
+        }
+        return node;
+    }
+
+    /**
+     * Priority: exact xml.specificationNumber (flat or nested) → recursive
+     * specificationNumber key at any depth → <specificationNumber> tag inside
+     * XML strings / original / any string field of the document.
+     */
+    private static String specificationNumber(JsonNode src) {
+        String exact = textValue(field(src, "xml.specificationNumber", "specificationNumber"));
+        if (!exact.isEmpty()) {
+            return exact;
+        }
+        String deep = textValue(recursiveFind(src, "specificationNumber"));
+        if (!deep.isEmpty()) {
+            return deep;
+        }
+        return tagInStrings(src);
+    }
+
+    private static final java.util.regex.Pattern SPEC_TAG = java.util.regex.Pattern.compile(
+            "(?i)<(?:[A-Za-z_][\\w.-]*:)?specificationNumber[^>]*>([^<]+)</");
+
+    private static String tagInStrings(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return "";
+        }
+        if (node.isTextual()) {
+            java.util.regex.Matcher m = SPEC_TAG.matcher(node.asText());
+            return m.find() ? m.group(1).trim() : "";
+        }
+        if (node.isObject()) {
+            java.util.Iterator<JsonNode> it = node.elements();
+            while (it.hasNext()) {
+                String found = tagInStrings(it.next());
+                if (!found.isEmpty()) {
+                    return found;
+                }
+            }
+        } else if (node.isArray()) {
+            for (JsonNode item : node) {
+                String found = tagInStrings(item);
+                if (!found.isEmpty()) {
+                    return found;
+                }
+            }
+        }
+        return "";
+    }
+
+    /** First node with the given key at any depth (objects and arrays), or null. */
+    private static JsonNode recursiveFind(JsonNode node, String key) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (node.isObject()) {
+            JsonNode direct = node.get(key);
+            if (direct != null && !direct.isNull()) {
+                return direct;
+            }
+            java.util.Iterator<JsonNode> it = node.elements();
+            while (it.hasNext()) {
+                JsonNode found = recursiveFind(it.next(), key);
+                if (found != null) {
+                    return found;
+                }
+            }
+        } else if (node.isArray()) {
+            for (JsonNode item : node) {
+                JsonNode found = recursiveFind(item, key);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static JsonNode firstNonEmpty(JsonNode a, JsonNode b) {
+        if (a != null && !a.isNull() && !textValue(a).isEmpty()) {
+            return a;
+        }
+        return b;
+    }
+
+    private static String textValue(JsonNode node) {
+        if (node == null || node.isNull() || node.isMissingNode()) {
+            return "";
+        }
+        return node.isTextual() ? node.asText() : node.asText("");
+    }
+
     /** Flat dotted key first ("xml.specificationNumber"), then nested ("xml" → child). */
-    private static String field(JsonNode src, String dotted, String nestedChild) {
+    private static JsonNode field(JsonNode src, String dotted, String nestedChild) {
         JsonNode flat = src.get(dotted);
         if (flat != null && !flat.isNull()) {
-            return flat.asText();
+            return flat;
         }
         if (nestedChild != null) {
             int dot = dotted.indexOf('.');
             JsonNode nested = src.path(dotted.substring(0, dot)).path(nestedChild);
             if (!nested.isMissingNode() && !nested.isNull()) {
-                return nested.asText();
+                return nested;
             }
         }
-        return "";
+        return null;
     }
 }
