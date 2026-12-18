@@ -130,7 +130,7 @@ class OrderErrorCodesTest {
         assertFalse(result.getReportText().contains("Чужой заказ"));
 
         WebPageRenderer.FormState form = new WebPageRenderer.FormState();
-        form.stand = "1.0"; form.username = "u"; form.tail = "100"; form.date = "2026-12-16";
+        form.stand = "1.0"; form.tail = "100"; form.date = "2026-12-16";
         String html = WebPageRenderer.render(StandCatalog.defaults(), form, result, "u", null, null, false);
         assertFalse(html.contains("Код 58"));
         assertFalse(html.contains("Код 54"));

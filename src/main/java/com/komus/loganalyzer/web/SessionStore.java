@@ -9,8 +9,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * In-memory sessions only: credentials and the last result live in RAM,
- * never on disk. Entries expire after TTL of inactivity; logout removes them.
+ * In-memory sessions only: the last result lives in RAM, never on disk.
+ * HAC credentials are server-side config and are never stored in sessions.
+ * Entries expire after TTL of inactivity; logout removes them.
  */
 public final class SessionStore {
 
@@ -28,11 +29,11 @@ public final class SessionStore {
         this.ttlMillis = ttlMillis;
     }
 
-    public Session create(String username, String password) {
+    public Session create() {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String id = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        Session session = new Session(id, username, password, System.currentTimeMillis());
+        Session session = new Session(id, System.currentTimeMillis());
         sessions.put(id, session);
         return session;
     }
@@ -84,30 +85,19 @@ public final class SessionStore {
 
     public static final class Session {
         private final String id;
-        private volatile String username;
-        private volatile String password;
         private volatile LogAnalysisResult lastResult;
         private volatile String reportFileName;
         private volatile long lastAccessMillis;
 
-        Session(String id, String username, String password, long nowMillis) {
+        Session(String id, long nowMillis) {
             this.id = id;
-            this.username = username;
-            this.password = password;
             this.lastAccessMillis = nowMillis;
         }
 
         public String getId() { return id; }
-        public String getUsername() { return username; }
-        public String getPassword() { return password; }
         public LogAnalysisResult getLastResult() { return lastResult; }
         public String getReportFileName() { return reportFileName; }
         public long getLastAccessMillis() { return lastAccessMillis; }
-
-        public void setCredentials(String username, String password) {
-            this.username = username;
-            this.password = password;
-        }
 
         public void setLastResult(LogAnalysisResult result, String reportFileName) {
             this.lastResult = result;
@@ -119,8 +109,6 @@ public final class SessionStore {
         }
 
         void clear() {
-            this.password = null;
-            this.username = null;
             this.lastResult = null;
             this.reportFileName = null;
         }

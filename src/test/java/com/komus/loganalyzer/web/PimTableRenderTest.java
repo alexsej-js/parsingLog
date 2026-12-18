@@ -13,7 +13,7 @@ class PimTableRenderTest {
 
     private WebPageRenderer.FormState form() {
         WebPageRenderer.FormState f = new WebPageRenderer.FormState();
-        f.stand = "1.0"; f.username = "u"; f.tail = "5000"; f.date = "2026-12-17";
+        f.stand = "1.0"; f.tail = "5000"; f.date = "2026-12-17";
         return f;
     }
 

@@ -21,12 +21,10 @@ public final class WebPageRenderer {
 
     public static final class FormState {
         public String stand = "";
-        public String username = "";
         public String tail = "5000";
         public String date = ""; // yyyy-MM-dd for <input type=date>
         public boolean includeErrors = true;
         public boolean includeOrderCart = true;
-        public boolean hasStoredPassword;
     }
 
     private static final String CSS =
@@ -128,17 +126,17 @@ public final class WebPageRenderer {
 
         h.append("<header class=\"hero\"><h1>Hybris Log Analyzer</h1>")
                 .append("<span class=\"badge\">только этот компьютер · 127.0.0.1</span></header>")
-                .append("<p class=\"subtitle\">Заберите хвост лога со стенда Hybris под своей учёткой HAC, "
-                        + "посмотрите ошибки и заказы/корзины на экране и скачайте привычный txt-отчёт.</p>");
+                .append("<p class=\"subtitle\">Заберите хвост лога со стенда Hybris, "
+                        + "посмотрите ошибки и заказы/корзины на экране и скачайте привычный txt-отчёт. "
+                        + "Креды HAC берутся из локального файла config.properties и в браузере не вводятся.</p>");
 
         if (insecureSsl) {
             h.append("<div class=\"alert warn\" role=\"alert\"><strong>Внимание: проверка SSL отключена при запуске приложения (--insecure).</strong> "
                     + "Basic-auth credentials могут быть перехвачены при MITM. Не используйте этот режим без необходимости.</div>");
         }
-        h.append("<div class=\"alert warn\">Учётка HAC имеет право выполнять Groovy через "
+        h.append("<div class=\"alert warn\">Учётка HAC из локального <code>config.properties</code> имеет право выполнять Groovy через "
                 + "<code>/hac/console/scripting/execute</code> — фактически команды на стенде. "
-                + "Используйте свою учётку и нажимайте «Выйти/Сбросить» после работы. "
-                + "Пароль хранится только в памяти сессии (30 минут бездействия) и никуда не записывается.</div>");
+                + "Файл config.properties не коммитится в git; пароль никуда не записывается и в браузере не вводится.</div>");
 
         if (error != null) {
             h.append("<div class=\"alert err\" role=\"alert\">").append(esc(error)).append("</div>");
@@ -163,25 +161,8 @@ public final class WebPageRenderer {
         }
         h.append("</select><p class=\"hint\" id=\"standHint\">Лог будет запрошен через HAC именно этого стенда.</p></fieldset>");
 
-        // 2. HAC access
-        h.append("<fieldset><legend><span class=\"step\" aria-hidden=\"true\">2</span>Доступ к HAC</legend>")
-                .append("<div class=\"grid\"><div>")
-                .append("<label for=\"username\">Логин HAC</label>")
-                .append("<input id=\"username\" name=\"username\" type=\"text\" autocomplete=\"username\" required value=\"")
-                .append(esc(form.username)).append("\" aria-describedby=\"userHint\">")
-                .append("<p class=\"hint\" id=\"userHint\">Ваша личная учётка HAC с правом scripting/execute.</p></div>")
-                .append("<div><label for=\"password\">Пароль HAC</label>")
-                .append("<div class=\"passwrap\">")
-                .append("<input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\"")
-                .append(form.hasStoredPassword ? " placeholder=\"сохранён в сессии — можно оставить пустым\"" : "")
-                .append(" aria-describedby=\"passHint\">")
-                .append("<button type=\"button\" class=\"btn btn-ghost btn-small\" id=\"togglePassword\" "
-                        + "aria-controls=\"password\" aria-pressed=\"false\">Показать</button></div>")
-                .append("<p class=\"hint\" id=\"passHint\">Только в памяти сессии, на диск и в логи не пишется.</p>")
-                .append("</div></div></fieldset>");
-
         // 3. Parameters
-        h.append("<fieldset><legend><span class=\"step\" aria-hidden=\"true\">3</span>Параметры лога</legend>")
+        h.append("<fieldset><legend><span class=\"step\" aria-hidden=\"true\">2</span>Параметры лога</legend>")
                 .append("<div class=\"grid\"><div>")
                 .append("<label for=\"tail\">Число строк (tail)</label>")
                 .append("<input id=\"tail\" name=\"tail\" type=\"number\" min=\"1\" max=\"50000\" step=\"1\" required value=\"")
@@ -213,9 +194,6 @@ public final class WebPageRenderer {
         h.append("<script>(function(){"
                 + "var f=document.getElementById('parseForm'),b=document.getElementById('runBtn'),l=document.getElementById('loading');"
                 + "f.addEventListener('submit',function(){b.disabled=true;b.innerHTML='<span class=\"spinner\" aria-hidden=\"true\"></span>Выполняется…';l.hidden=false;});"
-                + "var p=document.getElementById('password'),t=document.getElementById('togglePassword');"
-                + "t.addEventListener('click',function(){var show=p.type==='password';p.type=show?'text':'password';"
-                + "t.textContent=show?'Скрыть':'Показать';t.setAttribute('aria-pressed',show?'true':'false');p.focus();});"
                 + "function done(btn){btn.classList.add('copied');setTimeout(function(){btn.classList.remove('copied');},2000);}"
                 + "function fallback(text,btn){var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');"
                 + "ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();"
@@ -504,7 +482,6 @@ public final class WebPageRenderer {
         h.append("<p class=\"meta\">Стенд: <strong>").append(esc(r.getStandCode())).append("</strong> (")
                 .append(esc(r.getHacUrl())).append(") · Дата лога: <strong>").append(esc(r.getLogDate()))
                 .append("</strong> · tail: <strong>").append(r.getTailLines())
-                .append("</strong> · Пользователь: <strong>").append(esc(username == null ? "" : username))
                 .append("</strong> · Запуск: <strong>").append(esc(when)).append("</strong></p>");
 
         int criticalGroups = 0;

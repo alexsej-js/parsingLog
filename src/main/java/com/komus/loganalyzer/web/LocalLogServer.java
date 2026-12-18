@@ -1,6 +1,7 @@
 package com.komus.loganalyzer.web;
 
 import com.komus.loganalyzer.config.AppConfig;
+import com.komus.loganalyzer.config.HacCredentials;
 import com.komus.loganalyzer.config.StandCatalog;
 import com.komus.loganalyzer.service.LogAnalysisResult;
 import com.komus.loganalyzer.service.LogAnalysisService;
@@ -24,8 +25,8 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 
 /**
- * Local-only web UI (127.0.0.1). Credentials live only in the in-memory
- * {@link SessionStore}; the password is never written to disk, URLs or logs.
+ * Local-only web UI (127.0.0.1). HAC credentials come from server-side
+ * config ({@link HacCredentials}); the browser never sends or stores them.
  * SSL verification stays on unless enabled at process launch via {@code --insecure}
  * (there is deliberately no trust-all checkbox in the UI).
  */
@@ -37,13 +38,23 @@ public final class LocalLogServer {
 
     private final StandCatalog catalog;
     private final boolean insecureSsl;
+    private final HacCredentials fixedCredentials;
     private final SessionStore sessions = new SessionStore();
     private final LogAnalysisService service = new LogAnalysisService();
     private HttpServer server;
 
     public LocalLogServer(StandCatalog catalog, boolean insecureSsl) {
+        this(catalog, insecureSsl, null);
+    }
+
+    LocalLogServer(StandCatalog catalog, boolean insecureSsl, HacCredentials fixedCredentials) {
         this.catalog = catalog;
         this.insecureSsl = insecureSsl;
+        this.fixedCredentials = fixedCredentials;
+    }
+
+    private HacCredentials credentials() {
+        return fixedCredentials != null ? fixedCredentials : HacCredentials.resolve();
     }
 
     public static void main(String[] args) throws Exception {
@@ -113,13 +124,9 @@ public final class LocalLogServer {
             if (!"GET".equals(ex.getRequestMethod())) { send(ex, 405, "text/plain; charset=utf-8", "Method Not Allowed"); return; }
             SessionStore.Session s = currentSession(ex);
             WebPageRenderer.FormState form = defaultForm();
-            if (s != null) {
-                form.username = s.getUsername() == null ? "" : s.getUsername();
-                form.hasStoredPassword = s.getPassword() != null;
-            }
             sendHtml(ex, WebPageRenderer.render(catalog, form,
                     s == null ? null : s.getLastResult(),
-                    s == null ? null : s.getUsername(), null, null, insecureSsl));
+                    null, null, null, insecureSsl));
         }
     }
 
@@ -131,29 +138,21 @@ public final class LocalLogServer {
             Map<String, String> p = parseForm(readBody(ex));
             WebPageRenderer.FormState form = new WebPageRenderer.FormState();
             form.stand = trim(p.get("stand"));
-            form.username = trim(p.get("username"));
             form.tail = trim(p.get("tail"));
             form.date = trim(p.get("date"));
             form.includeErrors = p.containsKey("includeErrors");
             form.includeOrderCart = p.containsKey("includeOrderCart");
 
             SessionStore.Session session = currentSession(ex);
-            String password = p.get("password") == null ? "" : p.get("password");
-            if (password.isEmpty() && session != null && form.username.equals(session.getUsername())) {
-                password = session.getPassword() == null ? "" : session.getPassword();
-            }
-
+            HacCredentials creds = credentials();
             try {
-                AppConfig config = buildConfig(form, password);
+                AppConfig config = buildConfig(form, creds);
                 if (session == null) {
-                    session = sessions.create(form.username, password);
+                    session = sessions.create();
                     setSessionCookie(ex, session.getId());
-                } else {
-                    session.setCredentials(form.username, password);
                 }
-                form.hasStoredPassword = true;
                 System.out.println("Запуск парсинга: стенд=" + config.getStandCode()
-                        + ", пользователь=" + config.getUsername() + ", tail=" + config.getTailLines()
+                        + ", tail=" + config.getTailLines()
                         + ", дата=" + config.getLogDate());
                 LogAnalysisResult result = service.run(config, form.includeErrors, form.includeOrderCart);
                 String fileName = "error_logs_" + LocalDateTime.now()
@@ -162,13 +161,13 @@ public final class LocalLogServer {
                 System.out.println("Готово: строк=" + result.getTotalLines()
                         + ", ошибок уникальных=" + result.getErrorGroups().size()
                         + ", заказы/корзины=" + result.getOrderCartLogs().size());
-                sendHtml(ex, WebPageRenderer.render(catalog, form, result, form.username, null, null, insecureSsl));
+                sendHtml(ex, WebPageRenderer.render(catalog, form, result, null, null, null, insecureSsl));
             } catch (Exception e) {
-                String msg = humanError(e, password);
+                String msg = humanError(e, creds.getPassword());
                 System.out.println("Ошибка запуска (стенд=" + form.stand + "): " + msg);
                 sendHtml(ex, WebPageRenderer.render(catalog, form,
                         session == null ? null : session.getLastResult(),
-                        form.username, msg, null, insecureSsl));
+                        null, msg, null, insecureSsl));
             }
         }
     }
@@ -226,21 +225,19 @@ public final class LocalLogServer {
             sessions.remove(id);
             ex.getResponseHeaders().add("Set-Cookie", "LOGSESSID=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
             sendHtml(ex, WebPageRenderer.render(catalog, defaultForm(), null, null, null,
-                    "Сессия очищена: логин, пароль и результат удалены из памяти.", insecureSsl));
+                    "Сессия очищена: результат удалён из памяти.", insecureSsl));
         }
     }
 
     // ---- helpers ----
 
-    AppConfig buildConfig(WebPageRenderer.FormState form, String password) {
+    AppConfig buildConfig(WebPageRenderer.FormState form, HacCredentials creds) {
         if (form.stand.isEmpty() || !catalog.contains(form.stand)) {
             throw new IllegalArgumentException("Выберите стенд из списка.");
         }
-        if (form.username.isEmpty()) {
-            throw new IllegalArgumentException("Укажите логин HAC.");
-        }
-        if (password == null || password.trim().isEmpty()) {
-            throw new IllegalArgumentException("Укажите пароль HAC.");
+        if (creds == null || !creds.isComplete()) {
+            throw new IllegalArgumentException(
+                    creds == null ? new HacCredentials("", "").missingMessage() : creds.missingMessage());
         }
         int tail;
         try {
@@ -258,8 +255,8 @@ public final class LocalLogServer {
         AppConfig config = AppConfig.builder()
                 .standCode(form.stand)
                 .hacUrl(catalog.resolveHacUrl(form.stand))
-                .username(form.username)
-                .password(password)
+                .username(creds.getUsername())
+                .password(creds.getPassword())
                 .tailLines(tail)
                 .logDate(logDate)
                 .insecureSsl(insecureSsl)
@@ -291,8 +288,8 @@ public final class LocalLogServer {
         String raw = collectMessages(e);
         String msg = sanitize(raw, password);
         if (msg.contains("HAC HTTP 401") || msg.contains("HAC HTTP 403")) {
-            return "HAC отклонил вход (401/403). Проверьте логин и пароль, а также право учётки "
-                    + "на /hac/console/scripting/execute на выбранном стенде.";
+            return "HAC отклонил вход (401/403). Проверьте логин и пароль в локальном config.properties, "
+                    + "а также право учётки на /hac/console/scripting/execute на выбранном стенде.";
         }
         if (msg.contains("PKIX path building failed") || msg.contains("unable to find valid certification path")) {
             return "JVM не доверяет SSL-сертификату стенда. Запрос остановлен, проверка SSL не отключена. "

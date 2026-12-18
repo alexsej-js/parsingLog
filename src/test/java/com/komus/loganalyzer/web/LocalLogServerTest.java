@@ -2,6 +2,7 @@ package com.komus.loganalyzer.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.komus.loganalyzer.config.HacCredentials;
 import com.komus.loganalyzer.config.StandCatalog;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -89,7 +90,8 @@ class LocalLogServerTest {
 
         Map<String, String> stands = new LinkedHashMap<String, String>();
         stands.put("TEST", "http://127.0.0.1:" + stub.getAddress().getPort());
-        app = new LocalLogServer(new StandCatalog(stands), false);
+        app = new LocalLogServer(new StandCatalog(stands), false,
+                new HacCredentials("alice", PASSWORD));
         app.start(0);
     }
 
@@ -103,7 +105,8 @@ class LocalLogServerTest {
     void fullFlowParseDownloadLogoutWithoutPasswordLeak() throws Exception {
         Resp form = http("GET", "/", null, null, null);
         assertEquals(200, form.code);
-        assertTrue(form.body.contains("type=\"password\""));
+        assertFalse(form.body.contains("type=\"password\""));
+        assertFalse(form.body.contains("name=\"username\""));
         assertTrue(form.body.contains("TEST"));
 
         Resp parsed = http("POST", "/parse", formBody(PASSWORD), null, null);
@@ -242,7 +245,7 @@ class LocalLogServerTest {
 
     @Test
     void bothFiltersOffIsValidationError() throws Exception {
-        String body = "stand=TEST&username=alice&password=" + PASSWORD + "&tail=100&date=2026-08-04";
+        String body = "stand=TEST&tail=100&date=2026-08-04";
         Resp r = http("POST", "/parse", body, null, null);
         assertTrue(r.body.contains("хотя бы один фильтр"));
         assertFalse(r.body.contains(PASSWORD));
@@ -261,8 +264,26 @@ class LocalLogServerTest {
     // ---- helpers ----
 
     private String formBody(String password) {
-        return "stand=TEST&username=alice&password=" + password
-                + "&tail=100&date=2026-08-04&includeErrors=true&includeOrderCart=true";
+        // Credentials are NOT part of the form anymore: they come from server-side
+        // config (injected above). A password field, if sent anyway, is ignored.
+        return "stand=TEST&tail=100&date=2026-08-04&includeErrors=true&includeOrderCart=true";
+    }
+
+    @Test
+    void missingCredentialsShowHumanConfigError() throws Exception {
+        LocalLogServer noCreds = new LocalLogServer(new StandCatalog(
+                java.util.Collections.singletonMap("TEST", "http://127.0.0.1:" + stub.getAddress().getPort())),
+                false, new HacCredentials("", ""));
+        noCreds.start(0);
+        try {
+            Resp r = http(noCreds, "POST", "/parse", formBody(""), null);
+            assertEquals(200, r.code);
+            assertTrue(r.body.contains("config.properties"), r.body);
+            assertTrue(r.body.contains("HAC_USERNAME"));
+            assertFalse(r.body.contains("type=\"password\""));
+        } finally {
+            noCreds.stop();
+        }
     }
 
     private static String header(Resp r, String name) {
@@ -281,9 +302,20 @@ class LocalLogServerTest {
         return pair.trim();
     }
 
+    private Resp http(LocalLogServer server, String method, String path, String body, String cookie)
+            throws IOException {
+        Resp r = http(method, path, body, cookie, null, server);
+        return r;
+    }
+
     private Resp http(String method, String path, String body, String cookie,
                       Map<String, String> extraHeaders) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + app.getPort() + path).openConnection();
+        return http(method, path, body, cookie, extraHeaders, app);
+    }
+
+    private Resp http(String method, String path, String body, String cookie,
+                      Map<String, String> extraHeaders, LocalLogServer server) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + server.getPort() + path).openConnection();
         c.setRequestMethod(method);
         c.setInstanceFollowRedirects(false);
         if (cookie != null) { c.setRequestProperty("Cookie", cookie); }

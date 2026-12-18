@@ -232,7 +232,7 @@ public final class AppConfig {
                 "Stand is not selected. Enter a code interactively, or use --stand / --url.");
     }
 
-    private static Properties loadPropertiesFile(String explicitPath) throws IOException {
+    static Properties loadPropertiesFile(String explicitPath) throws IOException {
         Properties props = new Properties();
         Path path = explicitPath != null
                 ? Paths.get(explicitPath)

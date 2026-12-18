@@ -1,5 +1,8 @@
-# Copy this file to config.properties and fill in credentials.
-# config.properties is gitignored — write secrets ONLY there.
+# Copy this file to config.properties (next to the jar or in the app's
+# working directory) and fill in your HAC credentials.
+# config.properties is gitignored — write secrets ONLY there, never commit it.
+# The web UI has no login form: the server reads credentials from this file.
+# Environment variables HAC_USERNAME / HAC_PASSWORD override this file.
 
 hac.username=
 hac.password=
@@ -15,6 +18,8 @@ stand.1.4=https://u5w-s-hybris3.komus.net:9002
 stand.2.1=https://l5j-qa-hybris1.komus.net:9002
 stand.3.1=https://s1q-qa-hybris1.komus.net:9002
 stand.3.2=https://s1q-qa-hybris2.komus.net:9002
+stand.m2h-qa-hybris1=https://m2h-qa-hybris1.komus.net:9002
+stand.m2h-qa-hybris2=https://m2h-qa-hybris2.komus.net:9002
 
 tail.lines=5000
 log.date=
