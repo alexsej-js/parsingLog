@@ -28,13 +28,26 @@ class KibanaClientTest {
     private final AtomicReference<String> auth = new AtomicReference<String>();
     private final AtomicReference<String> xsrf = new AtomicReference<String>();
     private final AtomicReference<String> body = new AtomicReference<String>();
-    private volatile int mode; // 0 ok, 1 unauthorized
+    private volatile int mode; // 0 ok, 1 unauthorized, 2 varied shapes
 
     private static final String HITS = "{\"hits\":{\"hits\":["
             + "{\"_source\":{\"@timestamp\":\"2026-12-17T10:00:02.000Z\",\"xml.specificationNumber\":\"5008174219\","
             + "\"sourceSystem\":\"OMS\",\"original\":\"second line\"}},"
             + "{\"_source\":{\"@timestamp\":\"2026-12-17T09:00:01.000Z\",\"xml\":{\"specificationNumber\":\"5008174219\"},"
             + "\"sourceSystem\":\"OMS\",\"original\":\"first line\"}}]}}";
+
+    private static final String HITS2 = "{\"hits\":{\"hits\":["
+            + "{\"_source\":{\"@timestamp\":\"2026-12-17T10:00:01.000Z\","
+            + "\"xml\":\"<order><specificationNumber>5001111111</specificationNumber></order>\",\"sourceSystem\":\"OMS\"}},"
+            + "{\"_source\":{\"@timestamp\":\"2026-12-17T10:00:02.000Z\","
+            + "\"payload\":{\"order\":{\"specificationNumber\":\"5002222222\"}}}},"
+            + "{\"_source\":{\"@timestamp\":\"2026-12-17T10:00:03.000Z\","
+            + "\"original\":\"msg <ns:specificationNumber>5003333333</ns:specificationNumber> end\"}},"
+            + "{\"_source\":{\"@timestamp\":\"2026-12-17T10:00:04.000Z\","
+            + "\"xml\":{\"specificationNumber\":5004444444}}},"
+            + "{\"_source\":{\"@timestamp\":\"2026-12-17T10:00:05.000Z\",\"xml.specificationNumber\":\"5005555555\","
+            + "\"original\":\"<specificationNumber>9999999999</specificationNumber>\",\"meta\":{\"sourceSystem\":\"Hybris\"}}}"
+            + "]}}";
 
     @BeforeEach
     void setUp() throws Exception {
@@ -45,7 +58,7 @@ class KibanaClientTest {
                 auth.set(ex.getRequestHeaders().getFirst("Authorization"));
                 xsrf.set(ex.getRequestHeaders().getFirst("kbn-xsrf"));
                 body.set(new String(readAll(ex.getRequestBody()), StandardCharsets.UTF_8));
-                byte[] bytes = (mode == 1 ? "{}" : HITS).getBytes(StandardCharsets.UTF_8);
+                byte[] bytes = (mode == 1 ? "{}" : mode == 2 ? HITS2 : HITS).getBytes(StandardCharsets.UTF_8);
                 ex.getResponseHeaders().set("Content-Type", "application/json");
                 ex.sendResponseHeaders(mode == 1 ? 401 : 200, bytes.length);
                 OutputStream out = ex.getResponseBody();
@@ -77,6 +90,19 @@ class KibanaClientTest {
         assertEquals("second line", hits.get(0).getOriginal());
         assertEquals("5008174219", hits.get(1).getSpecificationNumber());
         assertEquals("OMS", hits.get(0).getSourceSystem());
+    }
+
+    @Test
+    void variedSourceShapesStillYieldNumberAndSource() throws Exception {
+        mode = 2;
+        List<OmsHit> hits = client().searchOrder("5001111111");
+        assertEquals(5, hits.size());
+        assertEquals("5001111111", hits.get(0).getSpecificationNumber()); // xml as XML string
+        assertEquals("5002222222", hits.get(1).getSpecificationNumber()); // deep nested key
+        assertEquals("5003333333", hits.get(2).getSpecificationNumber()); // only in original (namespaced tag)
+        assertEquals("5004444444", hits.get(3).getSpecificationNumber()); // numeric JSON value
+        assertEquals("5005555555", hits.get(4).getSpecificationNumber()); // exact field beats original tag
+        assertEquals("Hybris", hits.get(4).getSourceSystem());            // sourceSystem not at root
     }
 
     @Test
