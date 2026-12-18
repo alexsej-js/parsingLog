@@ -75,6 +75,7 @@ class OrderCartGroupingTest {
         WebPageRenderer.FormState form = new WebPageRenderer.FormState();
         form.stand = "1.0"; form.tail = "100"; form.date = "2026-12-17";
         String html = WebPageRenderer.render(StandCatalog.defaults(), form, result, "u", null, null, false);
+        assertTrue(html.contains("Заказы и корзины Элиты"));
         assertTrue(html.contains("Заказы (групп: 1)"));
         assertTrue(html.contains("Корзины (групп: 1)"));
         assertTrue(html.contains("Не дошла до заказа"));

@@ -2,6 +2,9 @@ package com.komus.loganalyzer.web;
 
 import com.komus.loganalyzer.config.AppConfig;
 import com.komus.loganalyzer.config.HacCredentials;
+import com.komus.loganalyzer.config.KibanaConfig;
+import com.komus.loganalyzer.kibana.KibanaClient;
+import com.komus.loganalyzer.kibana.OmsLookup;
 import com.komus.loganalyzer.config.StandCatalog;
 import com.komus.loganalyzer.service.LogAnalysisResult;
 import com.komus.loganalyzer.service.LogAnalysisService;
@@ -39,18 +42,29 @@ public final class LocalLogServer {
     private final StandCatalog catalog;
     private final boolean insecureSsl;
     private final HacCredentials fixedCredentials;
+    private final KibanaConfig fixedKibana;
     private final SessionStore sessions = new SessionStore();
     private final LogAnalysisService service = new LogAnalysisService();
     private HttpServer server;
 
     public LocalLogServer(StandCatalog catalog, boolean insecureSsl) {
-        this(catalog, insecureSsl, null);
+        this(catalog, insecureSsl, null, null);
     }
 
     LocalLogServer(StandCatalog catalog, boolean insecureSsl, HacCredentials fixedCredentials) {
+        this(catalog, insecureSsl, fixedCredentials, null);
+    }
+
+    LocalLogServer(StandCatalog catalog, boolean insecureSsl, HacCredentials fixedCredentials,
+                   KibanaConfig fixedKibana) {
         this.catalog = catalog;
         this.insecureSsl = insecureSsl;
         this.fixedCredentials = fixedCredentials;
+        this.fixedKibana = fixedKibana;
+    }
+
+    private KibanaConfig kibanaConfig() {
+        return fixedKibana != null ? fixedKibana : KibanaConfig.resolve();
     }
 
     private HacCredentials credentials() {
@@ -94,6 +108,7 @@ public final class LocalLogServer {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
         server.createContext("/", new RootHandler());
         server.createContext("/parse", new ParseHandler());
+        server.createContext("/oms-search", new OmsSearchHandler());
         server.createContext("/download", new DownloadHandler());
         server.createContext("/download-raw", new RawDownloadHandler());
         server.createContext("/logout", new LogoutHandler());
@@ -124,9 +139,9 @@ public final class LocalLogServer {
             if (!"GET".equals(ex.getRequestMethod())) { send(ex, 405, "text/plain; charset=utf-8", "Method Not Allowed"); return; }
             SessionStore.Session s = currentSession(ex);
             WebPageRenderer.FormState form = defaultForm();
-            sendHtml(ex, WebPageRenderer.render(catalog, form,
+            sendHtml(ex, WebPageRenderer.renderOms(catalog, form,
                     s == null ? null : s.getLastResult(),
-                    null, null, null, insecureSsl));
+                    s == null ? null : s.getOmsLookup(), null, null, insecureSsl));
         }
     }
 
@@ -161,7 +176,8 @@ public final class LocalLogServer {
                 System.out.println("Готово: строк=" + result.getTotalLines()
                         + ", ошибок уникальных=" + result.getErrorGroups().size()
                         + ", заказы/корзины=" + result.getOrderCartLogs().size());
-                sendHtml(ex, WebPageRenderer.render(catalog, form, result, null, null, null, insecureSsl));
+                sendHtml(ex, WebPageRenderer.renderOms(catalog, form, result,
+                        session.getOmsLookup(), null, null, insecureSsl));
             } catch (Exception e) {
                 String msg = humanError(e, creds.getPassword());
                 System.out.println("Ошибка запуска (стенд=" + form.stand + "): " + msg);
@@ -169,6 +185,45 @@ public final class LocalLogServer {
                         session == null ? null : session.getLastResult(),
                         null, msg, null, insecureSsl));
             }
+        }
+    }
+
+    private final class OmsSearchHandler implements HttpHandler {
+        @Override public void handle(HttpExchange ex) throws IOException {
+            if (!"POST".equals(ex.getRequestMethod())) { send(ex, 405, "text/plain; charset=utf-8", "Method Not Allowed"); return; }
+            if (!secFetchAllowed(ex)) { send(ex, 403, "text/plain; charset=utf-8", "Forbidden: cross-site request"); return; }
+            Map<String, String> p = parseForm(readBody(ex));
+            String orderNumber = trim(p.get("omsOrder"));
+            SessionStore.Session session = currentSession(ex);
+            if (session == null) {
+                session = sessions.create();
+                setSessionCookie(ex, session.getId());
+            }
+            WebPageRenderer.FormState form = defaultForm();
+            form.stand = trim(p.get("stand"));
+            if (form.stand.isEmpty() || !catalog.contains(form.stand)) {
+                form = defaultForm();
+            }
+            if (!orderNumber.matches("\\d{6,15}")) {
+                sendHtml(ex, WebPageRenderer.renderOms(catalog, form, session.getLastResult(),
+                        session.getOmsLookup(),
+                        "Номер заказа ОМС должен быть числом из 6–15 цифр (пример: 5008174219). Запрос не отправлен.",
+                        null, insecureSsl));
+                return;
+            }
+            OmsLookup lookup;
+            try {
+                java.util.List<com.komus.loganalyzer.kibana.OmsHit> hits =
+                        new KibanaClient(kibanaConfig()).searchOrder(orderNumber);
+                lookup = OmsLookup.found(orderNumber, hits);
+                System.out.println("Поиск ОМС " + orderNumber + " в Kibana: хитов=" + hits.size());
+            } catch (KibanaClient.KibanaException e) {
+                lookup = OmsLookup.failed(orderNumber, e.getMessage());
+                System.out.println("Поиск ОМС " + orderNumber + " в Kibana не выполнен: " + e.getMessage());
+            }
+            session.setOmsLookup(lookup);
+            sendHtml(ex, WebPageRenderer.renderOms(catalog, form, session.getLastResult(),
+                    lookup, null, null, insecureSsl));
         }
     }
 

@@ -87,6 +87,7 @@ public final class SessionStore {
         private final String id;
         private volatile LogAnalysisResult lastResult;
         private volatile String reportFileName;
+        private volatile com.komus.loganalyzer.kibana.OmsLookup omsLookup;
         private volatile long lastAccessMillis;
 
         Session(String id, long nowMillis) {
@@ -96,6 +97,8 @@ public final class SessionStore {
 
         public String getId() { return id; }
         public LogAnalysisResult getLastResult() { return lastResult; }
+        public com.komus.loganalyzer.kibana.OmsLookup getOmsLookup() { return omsLookup; }
+        public void setOmsLookup(com.komus.loganalyzer.kibana.OmsLookup lookup) { this.omsLookup = lookup; }
         public String getReportFileName() { return reportFileName; }
         public long getLastAccessMillis() { return lastAccessMillis; }
 
@@ -109,6 +112,7 @@ public final class SessionStore {
         }
 
         void clear() {
+            this.omsLookup = null;
             this.lastResult = null;
             this.reportFileName = null;
         }

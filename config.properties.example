@@ -7,6 +7,12 @@
 hac.username=
 hac.password=
 
+# Kibana (OMS order lookup, index imk-integration*). URL may be omitted —
+# it defaults to https://kibana-vk.monitoring.komus.net
+# kibana.url=https://kibana-vk.monitoring.komus.net
+kibana.username=
+kibana.password=
+
 # Optional default stand code (skip prompt). Example: 1.0
 # stand.code=
 
