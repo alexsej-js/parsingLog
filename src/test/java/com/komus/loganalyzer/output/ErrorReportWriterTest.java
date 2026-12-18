@@ -24,7 +24,7 @@ class ErrorReportWriterTest {
                 Collections.<ErrorGroup>emptyList());
         assertTrue(report.startsWith("=== Отчёт по логам Hybris ==="));
         assertTrue(report.contains("Стенд: 2.1"));
-        assertTrue(report.contains("=== ЗАКАЗЫ И КОРЗИНЫ ==="));
+        assertTrue(report.contains("=== ЗАКАЗЫ И КОРЗИНЫ ЭЛИТЫ ==="));
         assertTrue(report.contains("Записей не найдено"));
         assertTrue(report.contains("(ошибок не найдено)"));
         assertTrue(report.contains("Уникальных ошибок: 0"));
@@ -45,7 +45,7 @@ class ErrorReportWriterTest {
                 Collections.<ErrorGroup>emptyList());
 
         int header = report.indexOf("=== Отчёт по логам Hybris ===");
-        int orderSection = report.indexOf("=== ЗАКАЗЫ И КОРЗИНЫ ===");
+        int orderSection = report.indexOf("=== ЗАКАЗЫ И КОРЗИНЫ ЭЛИТЫ ===");
         int errorSection = report.indexOf("=== ОШИБКИ ===");
         assertTrue(header >= 0);
         assertTrue(orderSection > header);

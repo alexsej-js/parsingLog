@@ -117,6 +117,18 @@ public final class WebPageRenderer {
 
     public static String render(StandCatalog catalog, FormState form, LogAnalysisResult result,
                                 String username, String error, String info, boolean insecureSsl) {
+        return renderInternal(catalog, form, result, null, error, info, insecureSsl);
+    }
+
+    public static String renderOms(StandCatalog catalog, FormState form, LogAnalysisResult result,
+                                   com.komus.loganalyzer.kibana.OmsLookup omsLookup,
+                                   String error, String info, boolean insecureSsl) {
+        return renderInternal(catalog, form, result, omsLookup, error, info, insecureSsl);
+    }
+
+    private static String renderInternal(StandCatalog catalog, FormState form, LogAnalysisResult result,
+                                com.komus.loganalyzer.kibana.OmsLookup omsLookup,
+                                String error, String info, boolean insecureSsl) {
         StringBuilder h = new StringBuilder(12288);
         h.append("<!DOCTYPE html><html lang=\"ru\"><head><meta charset=\"utf-8\">")
                 .append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
@@ -207,12 +219,65 @@ public final class WebPageRenderer {
                 + "else{fallback(text,btn);}};"
                 + "})();</script>");
 
+        appendOmsForm(h);
         if (result != null) {
-            appendResult(h, result, username);
+            appendResult(h, result, null);
             appendPimSection(h, result);
+        }
+        if (omsLookup != null) {
+            appendOmsSection(h, omsLookup);
         }
         h.append("</div></body></html>");
         return h.toString();
+    }
+
+    private static void appendOmsForm(StringBuilder h) {
+        h.append("<section class=\"card\" aria-labelledby=\"omsFormTitle\"><h2 id=\"omsFormTitle\">Заказы ОМС</h2>")
+                .append("<form method=\"post\" action=\"/oms-search\">")
+                .append("<label for=\"omsOrder\">Номер заказа ОМС</label>")
+                .append("<div class=\"grid\"><div><input id=\"omsOrder\" name=\"omsOrder\" type=\"text\" inputmode=\"numeric\" ")
+                .append("autocomplete=\"off\" placeholder=\"5008174219\" aria-describedby=\"omsHint\"></div>")
+                .append("<div><button type=\"submit\" class=\"btn btn-primary\">Найти в Kibana</button></div></div>")
+                .append("<p class=\"hint\" id=\"omsHint\">Поиск в Kibana (индекс imk-integration*) по номеру заказа, ")
+                .append("без ограничения по времени: номер уникален. Креды Kibana — из локального config.properties.</p>")
+                .append("</form></section>");
+    }
+
+    private static void appendOmsSection(StringBuilder h, com.komus.loganalyzer.kibana.OmsLookup lookup) {
+        h.append("<details class=\"accordion card\"><summary class=\"accordion-head\" id=\"omsTitle\">Заказы ОМС ")
+                .append("<span class=\"badge\">заказ ").append(esc(lookup.getOrderNumber()));
+        if (lookup.hasError()) {
+            h.append(" · ошибка поиска");
+        } else {
+            h.append(" · хитов: ").append(lookup.getHits().size());
+        }
+        h.append("</span></summary>");
+        if (lookup.hasError()) {
+            h.append("<p class=\"empty\">").append(esc(lookup.getError())).append("</p>");
+        } else if (lookup.getHits().isEmpty()) {
+            h.append("<p class=\"empty\">По номеру ").append(esc(lookup.getOrderNumber()))
+                    .append(" в Kibana ничего не найдено (индекс imk-integration*).</p>");
+        } else {
+            h.append("<div class=\"pim-scroll\" tabindex=\"0\" aria-label=\"Таблица заказов ОМС\">")
+                    .append("<table class=\"pim-table\"><thead><tr><th scope=\"col\">Время</th>")
+                    .append("<th scope=\"col\">Номер</th><th scope=\"col\">Источник</th>")
+                    .append("<th scope=\"col\">Сообщение</th></tr></thead><tbody>");
+            for (com.komus.loganalyzer.kibana.OmsHit hit : lookup.getHits()) {
+                h.append("<tr><td>").append(hit.getTimestamp().isEmpty() ? "—" : esc(hit.getTimestamp())).append("</td>")
+                        .append("<td>").append(hit.getSpecificationNumber().isEmpty() ? "—" : esc(hit.getSpecificationNumber())).append("</td>")
+                        .append("<td>").append(hit.getSourceSystem().isEmpty() ? "—" : esc(hit.getSourceSystem())).append("</td><td>");
+                String message = !hit.getOriginal().isEmpty() ? hit.getOriginal() : hit.getRawSource();
+                if (message.length() <= 160) {
+                    h.append(esc(message));
+                } else {
+                    h.append("<details><summary>Показать сообщение</summary><pre tabindex=\"0\">")
+                            .append(esc(message)).append("</pre></details>");
+                }
+                h.append("</td></tr>");
+            }
+            h.append("</tbody></table></div>");
+        }
+        h.append("</details>");
     }
 
     private static void appendPimSection(StringBuilder h, LogAnalysisResult r) {
@@ -568,7 +633,7 @@ public final class WebPageRenderer {
                 cartsWithoutOrder++;
             }
         }
-        h.append("<details class=\"accordion\"><summary class=\"accordion-head\">Заказы и корзины ")
+        h.append("<details class=\"accordion\"><summary class=\"accordion-head\">Заказы и корзины Элиты ")
                 .append("<span class=\"badge\">").append(r.getOrderCartLogs().size()).append(" записей · групп заказов: ")
                 .append(orderGroups).append(" · групп корзин: ").append(cartGroups)
                 .append(" · корзин без заказа: ").append(cartsWithoutOrder)

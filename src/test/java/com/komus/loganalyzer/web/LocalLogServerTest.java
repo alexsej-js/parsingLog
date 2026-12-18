@@ -3,6 +3,7 @@ package com.komus.loganalyzer.web;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.komus.loganalyzer.config.HacCredentials;
+import com.komus.loganalyzer.config.KibanaConfig;
 import com.komus.loganalyzer.config.StandCatalog;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -165,6 +166,44 @@ class LocalLogServerTest {
         int start = contentDisposition.indexOf("filename=\"");
         int end = contentDisposition.indexOf('"', start + 10);
         return contentDisposition.substring(start + 10, end);
+    }
+
+    @Test
+    void omsSearchRendersHitsTableAndValidatesNumber() throws Exception {
+        com.sun.net.httpserver.HttpServer kibana = com.sun.net.httpserver.HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        final java.util.concurrent.atomic.AtomicInteger kibanaHits = new java.util.concurrent.atomic.AtomicInteger();
+        kibana.createContext("/api/console/proxy", ex -> {
+            kibanaHits.incrementAndGet();
+            byte[] bytes = ("{\"hits\":{\"hits\":[{\"_source\":{\"@timestamp\":\"2026-12-17T10:00:02.000Z\","
+                    + "\"xml.specificationNumber\":\"5008174219\",\"sourceSystem\":\"OMS\",\"original\":\"oms line\"}}]}}")
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            ex.getResponseHeaders().set("Content-Type", "application/json");
+            ex.sendResponseHeaders(200, bytes.length);
+            java.io.OutputStream out = ex.getResponseBody();
+            try { out.write(bytes); } finally { out.close(); }
+        });
+        kibana.start();
+        LocalLogServer withKibana = new LocalLogServer(new StandCatalog(
+                java.util.Collections.singletonMap("TEST", "http://127.0.0.1:" + stub.getAddress().getPort())),
+                false, new HacCredentials("alice", PASSWORD),
+                new KibanaConfig("http://127.0.0.1:" + kibana.getAddress().getPort(), "ku", "kp"));
+        withKibana.start(0);
+        try {
+            Resp ok = http(withKibana, "POST", "/oms-search", "omsOrder=5008174219", null);
+            assertEquals(200, ok.code);
+            assertTrue(ok.body.contains("Заказы ОМС"));
+            assertTrue(ok.body.contains("5008174219"));
+            assertTrue(ok.body.contains("oms line"));
+            assertEquals(1, kibanaHits.get());
+
+            Resp bad = http(withKibana, "POST", "/oms-search", "omsOrder=abc", null);
+            assertTrue(bad.body.contains("Номер заказа ОМС должен быть числом"));
+            assertEquals(1, kibanaHits.get()); // invalid number never reaches Kibana
+        } finally {
+            withKibana.stop();
+            kibana.stop(0);
+        }
     }
 
     @Test

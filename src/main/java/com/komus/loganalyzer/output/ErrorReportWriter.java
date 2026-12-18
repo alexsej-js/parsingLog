@@ -79,7 +79,7 @@ public final class ErrorReportWriter {
     }
 
     private void appendOrderCartSection(StringBuilder result, List<OrderCartLogEntry> orderCartLogs) {
-        result.append("=== ЗАКАЗЫ И КОРЗИНЫ ===\n");
+        result.append("=== ЗАКАЗЫ И КОРЗИНЫ ЭЛИТЫ ===\n");
         result.append("Все строки лога, связанные с заказами и корзинами (свежие → старые).\n");
 
         if (orderCartLogs == null || orderCartLogs.isEmpty()) {
