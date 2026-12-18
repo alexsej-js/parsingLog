@@ -7,6 +7,7 @@ import com.komus.loganalyzer.service.LogAnalysisService;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PimTableRenderTest {
@@ -42,12 +43,31 @@ class PimTableRenderTest {
         assertTrue(body.indexOf("12:05:00") < body.indexOf("12:03:00"));
         assertTrue(body.indexOf("12:03:00") < body.indexOf("12:00:01"));
         assertTrue(html.contains("Ошибка/исключение из основного лога"));
+        assertTrue(html.contains("<th scope=\"col\">Интерфейс</th>"));
+        assertFalse(html.contains("<th scope=\"col\">Запрос</th>"));
+        assertFalse(html.contains("Сообщений PIM:"));
+        assertFalse(html.contains("Строки — от свежих к старым"));
+        assertTrue(html.contains("3 сообщений")); // counter in the accordion header
         assertTrue(html.contains("class=\"pim-scroll\"")); // horizontal+vertical scroll wrapper
         assertTrue(html.contains(".pim-scroll{overflow:auto"));
         assertTrue(html.contains("position:sticky")); // sticky table header
         assertTrue(html.contains(".page{max-width:1440px")); // wider working block
         // No correlations in this fixture: the error column shows a dash.
         assertTrue(body.contains("<td>—</td>"));
+    }
+
+    @Test
+    void interfaceColumnShowsExplicitNumberOrDash() {
+        String pim = String.join("\n",
+                "{\"@timestamp\":\"2026-12-17T10:00:01Z\",\"message\":{\"interfaceNumber\":42,\"httpMethod\":\"POST\",\"httpStatusCode\":200}}",
+                "2026-12-17 12:01:00 INFO PimClient plain request without any interface");
+        LogAnalysisResult result = new LogAnalysisService().analyze(
+                "INFO | svc | t | 2026-12-17 12:00:00.000 | ok", config(), true, true)
+                .withPim(pim, "");
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), result, "u", null, null, false);
+        String body = tbody(html);
+        assertTrue(body.contains("<td>42</td>"));
+        assertTrue(body.contains("<td>—</td>")); // no interface (and no link) on the plain row
     }
 
     @Test

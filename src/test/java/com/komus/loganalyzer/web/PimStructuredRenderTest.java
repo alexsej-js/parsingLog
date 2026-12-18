@@ -36,7 +36,9 @@ class PimStructuredRenderTest {
                 .withPim(pim, "");
         String html = WebPageRenderer.render(StandCatalog.defaults(), form(), result, "alice", null, null, false);
 
-        assertTrue(html.contains("Сообщений PIM: 3"));
+        assertTrue(html.contains("3 сообщений")); // counter stays in the accordion header
+        assertFalse(html.contains("Сообщений PIM:"));
+        assertFalse(html.contains("Строки — от свежих к старым"));
         assertTrue(html.contains("badge badge-status-err\">HTTP 500</span>"));
         assertTrue(html.contains("badge badge-status-ok\">HTTP 200</span>"));
         assertTrue(html.contains("<table class=\"kv\""));

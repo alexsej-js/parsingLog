@@ -24,6 +24,23 @@ class PimLogParserTest {
             "Request body: {\"orderId\": 42}");
 
     @Test
+    void interfaceNumberOnlyFromExplicitSources() {
+        String pim = String.join("\n",
+                "{\"@timestamp\":\"2026-12-17T10:00:01Z\",\"message\":{\"interfaceNumber\":42,\"request\":{\"code\":\"773948904\"}}}",
+                "{\"@timestamp\":\"2026-12-17T10:00:02Z\",\"message\":\"sent via interface № 17 to PIM\"}",
+                "{\"@timestamp\":\"2026-12-17T10:00:03Z\",\"message\":{\"request\":{\"code\": 773948904}}}",
+                "2026-12-17 12:00:04 INFO PimClient 2 interface request completed",
+                "{\"@timestamp\":\"2026-12-17T10:00:05Z\",\"message\":{\"headers\":{\"X-Interface-Id\":\"23\"}}}");
+        List<PimMessage> messages = new PimLogParser().parse(pim);
+        assertEquals(5, messages.size());
+        assertEquals("42", messages.get(0).getInterfaceNumber()); // JSON key
+        assertEquals("17", messages.get(1).getInterfaceNumber()); // raw text "interface № 17"
+        assertEquals("", messages.get(2).getInterfaceNumber());   // product code is NOT an interface
+        assertEquals("2", messages.get(3).getInterfaceNumber());  // "2 interface request"
+        assertEquals("23", messages.get(4).getInterfaceNumber()); // header
+    }
+
+    @Test
     void splitsMessagesAndExtractsStatusHeadersAndJson() {
         List<PimMessage> messages = new PimLogParser().parse(PIM);
         assertEquals(5, messages.size());
