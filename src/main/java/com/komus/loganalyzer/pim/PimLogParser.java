@@ -37,6 +37,13 @@ public final class PimLogParser {
     private static final Pattern METHOD_JSON = Pattern.compile("\"httpMethod\"\\s*:\\s*\"([A-Za-z]+)\"");
     private static final Pattern DIRECTION_JSON = Pattern.compile("\"direction\"\\s*:\\s*\"([A-Za-z]+)\"");
     private static final Pattern METHOD_TEXT = Pattern.compile("\\b(GET|POST|PUT|PATCH|DELETE)\\b");
+    private static final Pattern INTERFACE_KEY_JSON = Pattern.compile(
+            "(?i)\"interface[\\w.-]*\"\\s*:\\s*\"?(\\d{1,12})\"?");
+    private static final Pattern INTERFACE_TEXT = Pattern.compile(
+            "(?i)\\binterface\\s*(?:№|#|no\\.?|number|id)?\\s*[:=]?\\s*(\\d{1,10})\\b");
+    private static final Pattern INTERFACE_LEADING = Pattern.compile(
+            "(?i)\\b(\\d{1,6})\\s+interface\\s+request\\b");
+    private static final Pattern DIGITS = Pattern.compile("(\\d{1,12})");
     private static final Set<String> KNOWN_HEADERS = new LinkedHashSet<String>();
 
     static {
@@ -151,7 +158,38 @@ public final class PimLogParser {
             direction = dm.group(1).toUpperCase(Locale.ROOT);
         }
         return new PimMessage(index, timestamp, status, headers, blocks, chunk, exceptions,
-                extractErrorTexts(chunk)).withMethodDirection(method, direction);
+                extractErrorTexts(chunk)).withMethodDirection(method, direction)
+                .withInterfaceNumber(extractInterfaceNumber(chunk, headers));
+    }
+
+    /**
+     * Interface number only from explicit sources: a JSON key starting with
+     * "interface" with a numeric value anywhere in the message, a header whose
+     * name mentions interface, or raw text like "interface № 12",
+     * "interfaceId=12" or "12 interface request". Arbitrary numbers (product
+     * codes etc.) are never treated as an interface number.
+     */
+    static String extractInterfaceNumber(String chunk, Map<String, String> headers) {
+        Matcher jm = INTERFACE_KEY_JSON.matcher(chunk);
+        if (jm.find()) {
+            return jm.group(1);
+        }
+        if (headers != null) {
+            for (Map.Entry<String, String> e : headers.entrySet()) {
+                if (e.getKey().toLowerCase(Locale.ROOT).contains("interface")) {
+                    Matcher dm = DIGITS.matcher(e.getValue() == null ? "" : e.getValue());
+                    if (dm.find()) {
+                        return dm.group(1);
+                    }
+                }
+            }
+        }
+        Matcher tm = INTERFACE_TEXT.matcher(chunk);
+        if (tm.find()) {
+            return tm.group(1);
+        }
+        Matcher lm = INTERFACE_LEADING.matcher(chunk);
+        return lm.find() ? lm.group(1) : "";
     }
 
     /** "request" / "odataResponse" (or "response") JSON values as labelled blocks (ECS-style PIM). */

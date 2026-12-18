@@ -391,10 +391,6 @@ public final class WebPageRenderer {
         }
         java.util.Map<Integer, java.util.List<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation>> byPim =
                 new java.util.HashMap<Integer, java.util.List<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation>>();
-        int errorStatuses = 0;
-        for (com.komus.loganalyzer.pim.PimMessage m : messages) {
-            if (m.isErrorStatus()) { errorStatuses++; }
-        }
         for (com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation c : correlations) {
             java.util.List<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation> list =
                     byPim.get(Integer.valueOf(c.getPimIndex()));
@@ -418,16 +414,10 @@ public final class WebPageRenderer {
                 return tb.compareTo(ta);
             }
         });
-        h.append("<p class=\"meta\">Сообщений PIM: ").append(messages.size())
-                .append(", с ошибочным статусом (4xx/5xx): ").append(errorStatuses)
-                .append(", связанных с основным логом: ").append(byPim.size())
-                .append(". Строки — от свежих к старым. Связь с основным логом ищем по одинаковому ")
-                .append("типу исключения или общему тексту ошибки: PIM не работает с заказами, поэтому ")
-                .append("числа, HTTP-статусы и совпадения только по времени связью не считаются.</p>");
-        h.append("<div class=\"pim-scroll\" tabindex=\"0\" aria-label=\"Таблица запросов PIM\">")
-                .append("<table class=\"pim-table\"><caption class=\"hint\">Запросы PIM: одна строка — один запрос</caption><thead><tr>")
+        h.append("<div class=\"pim-scroll\" tabindex=\"0\" aria-label=\"Таблица сообщений PIM\">")
+                .append("<table class=\"pim-table\"><caption class=\"hint\">Сообщения PIM: одна строка — одно сообщение</caption><thead><tr>")
                 .append("<th scope=\"col\">Время</th><th scope=\"col\">Статус</th>")
-                .append("<th scope=\"col\">Метод</th><th scope=\"col\">Запрос</th>")
+                .append("<th scope=\"col\">Метод</th><th scope=\"col\">Интерфейс</th>")
                 .append("<th scope=\"col\">Ошибка/исключение из основного лога</th>")
                 .append("<th scope=\"col\">Детали</th></tr></thead><tbody>");
         int shown = 0;
@@ -461,23 +451,6 @@ public final class WebPageRenderer {
         return null;
     }
 
-    private static String pimBrief(com.komus.loganalyzer.pim.PimMessage m) {
-        for (com.komus.loganalyzer.pim.PimMessage.JsonBlock block : m.getJsonBlocks()) {
-            if (!block.getTopLevelPairs().isEmpty()) {
-                String[] pair = block.getTopLevelPairs().get(0);
-                String brief = pair[0] + ": " + pair[1];
-                return brief.length() > 80 ? brief.substring(0, 80) + "…" : brief;
-            }
-        }
-        for (String line : m.getRawText().split("\n")) {
-            if (!line.trim().isEmpty()) {
-                String brief = line.trim();
-                return brief.length() > 80 ? brief.substring(0, 80) + "…" : brief;
-            }
-        }
-        return "—";
-    }
-
     private static void appendPimRow(StringBuilder h, com.komus.loganalyzer.pim.PimMessage m,
             java.util.List<com.komus.loganalyzer.pim.PimErrorCorrelator.Correlation> links) {
         h.append("<tr").append(m.isErrorStatus() ? " class=\"pim-err\"" : "").append(">");
@@ -496,7 +469,7 @@ public final class WebPageRenderer {
             method = method.isEmpty() ? m.getDirection() : method + " · " + m.getDirection();
         }
         h.append("<td>").append(method.isEmpty() ? "—" : esc(method)).append("</td>");
-        h.append("<td>").append(esc(pimBrief(m))).append("</td>");
+        h.append("<td>").append(m.getInterfaceNumber().isEmpty() ? "—" : esc(m.getInterfaceNumber())).append("</td>");
         h.append("<td>");
         if (links == null || links.isEmpty()) {
             h.append("—");

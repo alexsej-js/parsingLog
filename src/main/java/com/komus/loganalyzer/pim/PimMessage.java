@@ -40,6 +40,7 @@ public final class PimMessage {
     private final java.util.List<String> errorTexts;
     private String method;
     private String direction;
+    private String interfaceNumber;
 
     public PimMessage(int index, String timestamp, Integer statusCode, Map<String, String> headers,
                       List<JsonBlock> jsonBlocks, String rawText,
@@ -64,6 +65,7 @@ public final class PimMessage {
                 : Collections.unmodifiableList(new ArrayList<String>(errorTexts));
         this.method = "";
         this.direction = "";
+        this.interfaceNumber = "";
     }
 
     public PimMessage withMethodDirection(String method, String direction) {
@@ -71,6 +73,15 @@ public final class PimMessage {
                 rawText, exceptionNames, errorTexts);
         copy.method = method == null ? "" : method;
         copy.direction = direction == null ? "" : direction;
+        return copy;
+    }
+
+    public PimMessage withInterfaceNumber(String value) {
+        PimMessage copy = new PimMessage(index, timestamp, statusCode, headers, jsonBlocks,
+                rawText, exceptionNames, errorTexts);
+        copy.method = this.method;
+        copy.direction = this.direction;
+        copy.interfaceNumber = value == null ? "" : value;
         return copy;
     }
 
@@ -89,6 +100,8 @@ public final class PimMessage {
     public java.util.List<String> getErrorTexts() { return errorTexts; }
     public String getMethod() { return method == null ? "" : method; }
     public String getDirection() { return direction == null ? "" : direction; }
+    /** Interface number explicitly stated in the message, or "" when absent. */
+    public String getInterfaceNumber() { return interfaceNumber == null ? "" : interfaceNumber; }
 
     public boolean isErrorStatus() {
         return statusCode != null && statusCode.intValue() >= 400 && statusCode.intValue() <= 599;
