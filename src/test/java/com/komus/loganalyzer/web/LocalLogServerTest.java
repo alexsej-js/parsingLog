@@ -169,6 +169,18 @@ class LocalLogServerTest {
     }
 
     @Test
+    void omsFormIsInsideAccordionWithoutSeparateCard() throws Exception {
+        String body = http("GET", "/", null, null, null).body;
+        assertTrue(body.contains("Заказы ОМС"), body);
+        assertTrue(body.contains("name=\"omsOrder\""));
+        int section = body.indexOf("id=\"omsTitle\"");
+        int form = body.indexOf("name=\"omsOrder\"");
+        assertTrue(section >= 0 && form > section, "form must be inside the OMS accordion");
+        assertFalse(body.contains("omsFormTitle"));
+        assertTrue(body.contains("Введите номер заказа ОМС"));
+    }
+
+    @Test
     void omsSearchRendersHitsTableAndValidatesNumber() throws Exception {
         com.sun.net.httpserver.HttpServer kibana = com.sun.net.httpserver.HttpServer.create(
                 new java.net.InetSocketAddress("127.0.0.1", 0), 0);
