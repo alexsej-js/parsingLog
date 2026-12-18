@@ -14,25 +14,24 @@ class WebPageRendererTest {
     private WebPageRenderer.FormState form() {
         WebPageRenderer.FormState f = new WebPageRenderer.FormState();
         f.stand = "1.0";
-        f.username = "alice";
         f.tail = "5000";
         f.date = "2026-12-16";
         return f;
     }
 
     @Test
-    void rendersGroupedAccessibleFormWithoutPasswordValue() {
+    void rendersGroupedAccessibleFormWithoutCredentialFields() {
         String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null, null, null, false);
         assertTrue(html.contains("<fieldset>"));
         assertTrue(html.contains("Стенд"));
-        assertTrue(html.contains("Доступ к HAC"));
+        assertFalse(html.contains(">Доступ к HAC<"));
         assertTrue(html.contains("Параметры лога"));
         assertTrue(html.contains("<label for=\"stand\">"));
-        assertTrue(html.contains("<label for=\"username\">"));
-        assertTrue(html.contains("<label for=\"password\">"));
-        assertTrue(html.contains("type=\"password\""));
-        assertTrue(html.contains("id=\"togglePassword\""));
-        assertTrue(html.contains("aria-describedby=\"passHint\""));
+        assertFalse(html.contains("name=\"username\""));
+        assertFalse(html.contains("name=\"password\""));
+        assertFalse(html.contains("type=\"password\""));
+        assertFalse(html.contains("togglePassword"));
+        assertTrue(html.contains("config.properties"));
         assertTrue(html.contains("Забрать и распарсить"));
         assertFalse(html.contains("http://cdn"));
         assertFalse(html.contains("https://cdn"));
