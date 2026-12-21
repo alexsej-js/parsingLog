@@ -38,12 +38,35 @@ class WebPageRendererTest {
     }
 
     @Test
+    void multiNodeResultShowsTeamStandNodesAndPimNode() {
+        LogAnalysisResult base = new LogAnalysisResult("1.0",
+                "https://u5w-s-hybris1.komus.net:9002/hac/console/scripting/execute",
+                "20261217", 5000, 12, 1,
+                java.util.Collections.<com.komus.loganalyzer.model.ErrorGroup>emptyList(),
+                java.util.Collections.<com.komus.loganalyzer.model.OrderCartLogEntry>emptyList(),
+                "report", "raw", System.currentTimeMillis());
+        LogAnalysisResult r = base.withNodes(java.util.Arrays.asList(
+                new LogAnalysisResult.NodeInfo(1, "нода 1 · https://u5w-s-hybris1.komus.net:9002", true, 10, ""),
+                new LogAnalysisResult.NodeInfo(2, "нода 2 · https://u5w-s-hybris2.komus.net:9002", false, 0, "HAC HTTP 500")))
+                .withPim("pim text", "").withPimNode("нода 1 · https://u5w-s-hybris1.komus.net:9002");
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), r, null, null, null, false);
+        assertTrue(html.contains("Стенд: <strong>Stage</strong>"));
+        assertTrue(html.contains("Ноды стенда:"));
+        assertTrue(html.contains("получено строк: 10"));
+        assertTrue(html.contains("недоступна"));
+        assertTrue(html.contains("PIM взят с ноды: нода 1"));
+    }
+
+    @Test
     void standSelectListsM2hQaStands() {
         String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null, null, null, false);
         assertTrue(html.contains("<option value=\"m2h-qa-hybris1\""));
-        assertTrue(html.contains("m2h-qa-hybris1 — https://m2h-qa-hybris1.komus.net:9002"));
+        assertTrue(html.contains("VIP — https://m2h-qa-hybris1.komus.net:9002"));
         assertTrue(html.contains("<option value=\"m2h-qa-hybris2\""));
-        assertTrue(html.contains("m2h-qa-hybris2 — https://m2h-qa-hybris2.komus.net:9002"));
+        assertTrue(html.contains("VIP · нода 2 — https://m2h-qa-hybris2.komus.net:9002"));
+        assertTrue(html.contains("Stage — https://u5w-s-hybris1.komus.net:9002 · нод: 4 (склейка)"));
+        assertTrue(html.contains("777 — https://l5j-qa-hybris1.komus.net:9002"));
+        assertTrue(html.contains("Корзина и чекаут — https://s1q-dev-hybris1.komus.net:9002"));
     }
 
     @Test

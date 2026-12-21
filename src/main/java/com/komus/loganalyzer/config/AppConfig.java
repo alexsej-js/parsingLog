@@ -22,6 +22,7 @@ public final class AppConfig {
 
     private final String standCode;
     private final String hacUrl;
+    private final java.util.List<String> hacUrls;
     private final String username;
     private final String password;
     private final int tailLines;
@@ -35,7 +36,15 @@ public final class AppConfig {
 
     private AppConfig(Builder builder) {
         this.standCode = builder.standCode;
-        this.hacUrl = builder.hacUrl;
+        this.hacUrl = builder.hacUrl != null ? builder.hacUrl
+                : (builder.hacUrls == null || builder.hacUrls.isEmpty()
+                        ? null : builder.hacUrls.get(0));
+        this.hacUrls = builder.hacUrls == null || builder.hacUrls.isEmpty()
+                ? (builder.hacUrl == null
+                        ? java.util.Collections.<String>emptyList()
+                        : java.util.Collections.singletonList(builder.hacUrl))
+                : java.util.Collections.unmodifiableList(
+                        new java.util.ArrayList<String>(builder.hacUrls));
         this.username = builder.username;
         this.password = builder.password;
         this.tailLines = builder.tailLines;
@@ -54,6 +63,11 @@ public final class AppConfig {
 
     public String getHacUrl() {
         return hacUrl;
+    }
+
+    /** HAC URLs of all stand nodes in node order; single-element for single-node stands. */
+    public java.util.List<String> getHacUrls() {
+        return hacUrls;
     }
 
     public String getUsername() {
@@ -219,6 +233,7 @@ public final class AppConfig {
         if (standCode != null) {
             b.standCode = standCode;
             b.hacUrl = stands.resolveHacUrl(standCode);
+            b.hacUrls = stands.resolveHacUrls(standCode);
             return;
         }
 
@@ -347,15 +362,17 @@ public final class AppConfig {
         System.out.println("  -h, --help          Show this help");
         System.out.println();
         System.out.println("Default stands:");
-        System.out.println("  1.0 → https://u5w-s-hybris1.komus.net:9002");
-        System.out.println("  1.1 → https://u5w-s-hybris2.komus.net:9002");
-        System.out.println("  1.3 → https://u5w-s-hybris4.komus.net:9002");
-        System.out.println("  1.4 → https://u5w-s-hybris3.komus.net:9002");
-        System.out.println("  2.1 → https://l5j-qa-hybris1.komus.net:9002");
+        System.out.println("  1.0 (Stage, 4 ноды) → https://u5w-s-hybris1..4.komus.net:9002");
+        System.out.println("  f1o-s-hybris1 (Stage2) → https://f1o-s-hybris1.komus.net:9002");
+        System.out.println("  m2h-qa-hybris1 (VIP) → https://m2h-qa-hybris1.komus.net:9002");
+        System.out.println("  m2h-qa-hybris2 (VIP · нода 2) → https://m2h-qa-hybris2.komus.net:9002");
+        System.out.println("  s1q-dev-hybris1 (Корзина и чекаут) → https://s1q-dev-hybris1.komus.net:9002");
+        System.out.println("  2.1 (777) → https://l5j-qa-hybris1.komus.net:9002");
+        System.out.println("  1.1 (Stage · нода 2) → https://u5w-s-hybris2.komus.net:9002");
+        System.out.println("  1.4 (Stage · нода 3) → https://u5w-s-hybris3.komus.net:9002");
+        System.out.println("  1.3 (Stage · нода 4) → https://u5w-s-hybris4.komus.net:9002");
         System.out.println("  3.1 → https://s1q-qa-hybris1.komus.net:9002");
         System.out.println("  3.2 → https://s1q-qa-hybris2.komus.net:9002");
-        System.out.println("  m2h-qa-hybris1 → https://m2h-qa-hybris1.komus.net:9002");
-        System.out.println("  m2h-qa-hybris2 → https://m2h-qa-hybris2.komus.net:9002");
         System.out.println();
         System.out.println("Env: STAND_CODE, HAC_URL, HAC_USERNAME, HAC_PASSWORD, LOG_DATE, TAIL_LINES, HTTP_INSECURE_SSL");
     }
@@ -368,6 +385,7 @@ public final class AppConfig {
     public static final class Builder {
         private String standCode;
         private String hacUrl;
+        private java.util.List<String> hacUrls;
         private String username;
         private String password;
         private int tailLines = 50000;
@@ -381,6 +399,7 @@ public final class AppConfig {
 
         public Builder standCode(String v) { this.standCode = v; return this; }
         public Builder hacUrl(String v) { this.hacUrl = v; return this; }
+        public Builder hacUrls(java.util.List<String> v) { this.hacUrls = v; return this; }
         public Builder username(String v) { this.username = v; return this; }
         public Builder password(String v) { this.password = v; return this; }
         public Builder tailLines(int v) { this.tailLines = v; return this; }

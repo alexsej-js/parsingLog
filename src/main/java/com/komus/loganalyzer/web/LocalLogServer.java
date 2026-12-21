@@ -310,6 +310,7 @@ public final class LocalLogServer {
         AppConfig config = AppConfig.builder()
                 .standCode(form.stand)
                 .hacUrl(catalog.resolveHacUrl(form.stand))
+                .hacUrls(catalog.resolveHacUrls(form.stand))
                 .username(creds.getUsername())
                 .password(creds.getPassword())
                 .tailLines(tail)
@@ -342,6 +343,9 @@ public final class LocalLogServer {
     static String humanError(Throwable e, String password) {
         String raw = collectMessages(e);
         String msg = sanitize(raw, password);
+        if (msg.contains("Все ноды стенда недоступны")) {
+            return truncate(msg, 500);
+        }
         if (msg.contains("HAC HTTP 401") || msg.contains("HAC HTTP 403")) {
             return "HAC отклонил вход (401/403). Проверьте логин и пароль в локальном config.properties, "
                     + "а также право учётки на /hac/console/scripting/execute на выбранном стенде.";

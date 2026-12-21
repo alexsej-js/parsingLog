@@ -16,7 +16,9 @@ kibana.password=
 # Optional default stand code (skip prompt). Example: 1.0
 # stand.code=
 
-# Stand catalog: code → base URL (HAC path is appended automatically)
+# Stand catalog: code → base URL (HAC path is appended automatically).
+# NOTE: stands defined here are single-node. The built-in catalog (used when
+# no stand.* lines are present) knows team names and Stage as 4 glued nodes.
 stand.1.0=https://u5w-s-hybris1.komus.net:9002
 stand.1.1=https://u5w-s-hybris2.komus.net:9002
 stand.1.3=https://u5w-s-hybris4.komus.net:9002
@@ -26,6 +28,8 @@ stand.3.1=https://s1q-qa-hybris1.komus.net:9002
 stand.3.2=https://s1q-qa-hybris2.komus.net:9002
 stand.m2h-qa-hybris1=https://m2h-qa-hybris1.komus.net:9002
 stand.m2h-qa-hybris2=https://m2h-qa-hybris2.komus.net:9002
+stand.f1o-s-hybris1=https://f1o-s-hybris1.komus.net:9002
+stand.s1q-dev-hybris1=https://s1q-dev-hybris1.komus.net:9002
 
 tail.lines=5000
 log.date=
