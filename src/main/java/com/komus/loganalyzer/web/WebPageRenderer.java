@@ -38,7 +38,6 @@ public final class WebPageRenderer {
             + "header.hero{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:6px}"
             + "h1{font-size:1.7rem;margin:0;letter-spacing:-.02em}.badge{font-size:.78rem;font-weight:700;color:var(--accent);"
             + "border:1.5px solid var(--accent);border-radius:999px;padding:2px 10px;background:#e8effc}"
-            + ".subtitle{color:var(--muted);margin:4px 0 18px;max-width:70ch}"
             + ".card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);"
             + "box-shadow:0 6px 24px rgba(20,32,46,.07);padding:22px;margin-bottom:18px}"
             + "fieldset{border:0;padding:0;margin:0 0 20px;min-width:0}fieldset:last-of-type{margin-bottom:8px}"
@@ -53,13 +52,12 @@ public final class WebPageRenderer {
             + ":focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}"
             + "input:focus,select:focus{border-color:var(--accent);outline:3px solid rgba(11,79,214,.25);outline-offset:0}"
             + ".grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}"
-            + ".passwrap{display:flex;gap:8px}.passwrap input{flex:1;min-width:0}"
             + ".btn{font:inherit;font-weight:700;border-radius:10px;border:1.5px solid transparent;padding:11px 20px;cursor:pointer;"
-            + "display:inline-flex;align-items:center;gap:9px;text-decoration:none}"
+            + "display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:9px;text-decoration:none;"
+            + "min-width:232px;min-height:46px}"
             + ".btn-primary{background:var(--accent);color:var(--accent-ink)}.btn-primary:hover{background:var(--accent-hover)}"
             + ".btn-primary:disabled{background:#8fa8cf;cursor:wait}"
             + ".btn-ghost{background:#fff;color:var(--ink);border-color:var(--line)}.btn-ghost:hover{border-color:#aeb9c6}"
-            + ".btn-small{padding:11px 14px;font-weight:600}"
             + ".actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}"
             + ".checks{display:grid;gap:10px;margin-top:4px}"
             + ".check{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:0;padding:12px 14px;"
@@ -112,7 +110,7 @@ public final class WebPageRenderer {
             + "white-space:pre-wrap;word-break:break-word;font-size:.86rem;line-height:1.45}"
             + ".empty{color:var(--muted);border:1.5px dashed var(--line);border-radius:10px;padding:16px;text-align:center}"
             + "@media (max-width:720px){.grid,.stats{grid-template-columns:1fr}.page{padding:18px 12px 36px}"
-            + ".card{padding:16px}h1{font-size:1.4rem}.btn{width:100%;justify-content:center}.passwrap .btn{width:auto}}"
+            + ".card{padding:16px}h1{font-size:1.4rem}.btn{width:100%;min-width:0;justify-content:center}}"
             + "@media (prefers-reduced-motion:reduce){.spinner{animation:none}}";
 
     public static String render(StandCatalog catalog, FormState form, LogAnalysisResult result,
@@ -137,18 +135,12 @@ public final class WebPageRenderer {
                 .append("</style></head><body><div class=\"page\">");
 
         h.append("<header class=\"hero\"><h1>Hybris Log Analyzer</h1>")
-                .append("<span class=\"badge\">только этот компьютер · 127.0.0.1</span></header>")
-                .append("<p class=\"subtitle\">Заберите хвост лога со стенда Hybris, "
-                        + "посмотрите ошибки и заказы/корзины на экране и скачайте привычный txt-отчёт. "
-                        + "Креды HAC берутся из локального файла config.properties и в браузере не вводятся.</p>");
+                .append("<span class=\"badge\">только этот компьютер · 127.0.0.1</span></header>");
 
         if (insecureSsl) {
             h.append("<div class=\"alert warn\" role=\"alert\"><strong>Внимание: проверка SSL отключена при запуске приложения (--insecure).</strong> "
                     + "Basic-auth credentials могут быть перехвачены при MITM. Не используйте этот режим без необходимости.</div>");
         }
-        h.append("<div class=\"alert warn\">Учётка HAC из локального <code>config.properties</code> имеет право выполнять Groovy через "
-                + "<code>/hac/console/scripting/execute</code> — фактически команды на стенде. "
-                + "Файл config.properties не коммитится в git; пароль никуда не записывается и в браузере не вводится.</div>");
 
         if (error != null) {
             h.append("<div class=\"alert err\" role=\"alert\">").append(esc(error)).append("</div>");
