@@ -369,6 +369,10 @@ public final class AppConfig {
         System.out.println("  2.1 (777) → https://l5j-qa-hybris1.komus.net:9002");
         System.out.println("  3.1 (Корзина и чекаут) → https://s1q-qa-hybris1.komus.net:9002");
         System.out.println("  3.2 (Корзина и чекаут · нода 2) → https://s1q-qa-hybris2.komus.net:9002");
+        System.out.println("  f9n-qa-hybris1 (СПК qa) → https://f9n-qa-hybris1.komus.net:9002");
+        System.out.println("  f9n-qa-hybris2 (СПК qa · нода 2) → https://f9n-qa-hybris2.komus.net:9002");
+        System.out.println("  f9n-dev-hybris1 (СПК dev) → https://f9n-dev-hybris1.komus.net:9002");
+        System.out.println("  f9n-dev-hybris2 (СПК dev · нода 2) → https://f9n-dev-hybris2.komus.net:9002");
         System.out.println("  1.1 (Stage · нода 2) → https://u5w-s-hybris2.komus.net:9002");
         System.out.println("  1.4 (Stage · нода 3) → https://u5w-s-hybris3.komus.net:9002");
         System.out.println("  1.3 (Stage · нода 4) → https://u5w-s-hybris4.komus.net:9002");

@@ -34,7 +34,7 @@ class StandCatalogTest {
                 catalog.resolveHacUrl("m2h-qa-hybris2"));
         assertTrue(catalog.contains("m2h-qa-hybris1"));
         assertTrue(catalog.contains("m2h-qa-hybris2"));
-        assertEquals(10, catalog.asMap().size());
+        assertEquals(14, catalog.asMap().size());
     }
 
     @Test
@@ -52,6 +52,21 @@ class StandCatalogTest {
         assertEquals("VIP · нода 2", catalog.displayName("m2h-qa-hybris2"));
         assertEquals("Корзина и чекаут", catalog.displayName("3.1"));
         assertEquals("Корзина и чекаут · нода 2", catalog.displayName("3.2"));
+        assertEquals("СПК qa", catalog.displayName("f9n-qa-hybris1"));
+        assertEquals("СПК qa · нода 2", catalog.displayName("f9n-qa-hybris2"));
+        assertEquals("СПК dev", catalog.displayName("f9n-dev-hybris1"));
+        assertEquals("СПК dev · нода 2", catalog.displayName("f9n-dev-hybris2"));
+        assertEquals("https://f9n-qa-hybris1.komus.net:9002/hac/console/scripting/execute",
+                catalog.resolveHacUrl("f9n-qa-hybris1"));
+        assertEquals("https://f9n-qa-hybris2.komus.net:9002/hac/console/scripting/execute",
+                catalog.resolveHacUrl("f9n-qa-hybris2"));
+        assertEquals("https://f9n-dev-hybris1.komus.net:9002/hac/console/scripting/execute",
+                catalog.resolveHacUrl("f9n-dev-hybris1"));
+        assertEquals("https://f9n-dev-hybris2.komus.net:9002/hac/console/scripting/execute",
+                catalog.resolveHacUrl("f9n-dev-hybris2"));
+        // СПК stands are single-node entries (gluing is Stage-only for now).
+        assertEquals(1, catalog.resolveHacUrls("f9n-qa-hybris1").size());
+        assertEquals(1, catalog.resolveHacUrls("f9n-dev-hybris2").size());
         assertEquals("777", catalog.displayName("2.1"));
         assertEquals(1, catalog.resolveHacUrls("f1o-s-hybris1").size());
         assertEquals(1, catalog.resolveHacUrls("2.1").size());

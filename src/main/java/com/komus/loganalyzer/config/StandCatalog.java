@@ -89,6 +89,10 @@ public final class StandCatalog {
         list.add(Stand.single("2.1", "777", "https://l5j-qa-hybris1.komus.net:9002"));
         list.add(Stand.single("3.1", "Корзина и чекаут", "https://s1q-qa-hybris1.komus.net:9002"));
         list.add(Stand.single("3.2", "Корзина и чекаут · нода 2", "https://s1q-qa-hybris2.komus.net:9002"));
+        list.add(Stand.single("f9n-qa-hybris1", "СПК qa", "https://f9n-qa-hybris1.komus.net:9002"));
+        list.add(Stand.single("f9n-qa-hybris2", "СПК qa · нода 2", "https://f9n-qa-hybris2.komus.net:9002"));
+        list.add(Stand.single("f9n-dev-hybris1", "СПК dev", "https://f9n-dev-hybris1.komus.net:9002"));
+        list.add(Stand.single("f9n-dev-hybris2", "СПК dev · нода 2", "https://f9n-dev-hybris2.komus.net:9002"));
         // Single Stage nodes stay selectable on their own (old codes kept).
         list.add(Stand.single("1.1", "Stage · нода 2", "https://u5w-s-hybris2.komus.net:9002"));
         list.add(Stand.single("1.4", "Stage · нода 3", "https://u5w-s-hybris3.komus.net:9002"));
