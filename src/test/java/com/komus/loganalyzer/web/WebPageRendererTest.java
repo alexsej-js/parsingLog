@@ -58,6 +58,31 @@ class WebPageRendererTest {
     }
 
     @Test
+    void noServiceBlurbsAndUniformButtons() {
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null, null, null, false);
+        assertFalse(html.contains("Заберите хвост лога"));
+        assertFalse(html.contains("Учётка HAC из локального"));
+        assertFalse(html.contains("class=\"subtitle\""));
+        assertFalse(html.contains("имеет право выполнять Groovy"));
+        // Uniform action buttons: same min size via one shared .btn rule.
+        assertTrue(html.contains("min-width:232px;min-height:46px"));
+        assertTrue(html.contains("id=\"runBtn\""));
+        assertTrue(html.contains("Выйти/Сбросить сессию"));
+        // SSL-off warning (a different, conditional alert) still exists in the code path.
+        String insecure = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null, null, null, true);
+        assertTrue(insecure.contains("проверка SSL отключена"));
+        // Download actions are .btn too, so they share the same uniform size.
+        LogAnalysisResult r = new LogAnalysisResult("1.0",
+                "https://example/hac/console/scripting/execute", "20261217", 100, 3, 0,
+                java.util.Collections.<com.komus.loganalyzer.model.ErrorGroup>emptyList(),
+                java.util.Collections.<com.komus.loganalyzer.model.OrderCartLogEntry>emptyList(),
+                "report", "raw", System.currentTimeMillis());
+        String withResult = WebPageRenderer.render(StandCatalog.defaults(), form(), r, null, null, null, false);
+        assertTrue(withResult.contains("<a class=\"btn btn-primary\" href=\"/download\">"));
+        assertTrue(withResult.contains("<a class=\"btn btn-ghost\" href=\"/download-raw\">"));
+    }
+
+    @Test
     void standSelectListsM2hQaStands() {
         String html = WebPageRenderer.render(StandCatalog.defaults(), form(), null, null, null, null, false);
         assertTrue(html.contains("<option value=\"m2h-qa-hybris1\""));
