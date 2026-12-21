@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,7 +34,7 @@ class StandCatalogTest {
                 catalog.resolveHacUrl("m2h-qa-hybris2"));
         assertTrue(catalog.contains("m2h-qa-hybris1"));
         assertTrue(catalog.contains("m2h-qa-hybris2"));
-        assertEquals(11, catalog.asMap().size());
+        assertEquals(10, catalog.asMap().size());
     }
 
     @Test
@@ -49,17 +50,19 @@ class StandCatalogTest {
         assertEquals("Stage2", catalog.displayName("f1o-s-hybris1"));
         assertEquals("VIP", catalog.displayName("m2h-qa-hybris1"));
         assertEquals("VIP · нода 2", catalog.displayName("m2h-qa-hybris2"));
-        assertEquals("Корзина и чекаут", catalog.displayName("s1q-dev-hybris1"));
+        assertEquals("Корзина и чекаут", catalog.displayName("3.1"));
+        assertEquals("Корзина и чекаут · нода 2", catalog.displayName("3.2"));
         assertEquals("777", catalog.displayName("2.1"));
         assertEquals(1, catalog.resolveHacUrls("f1o-s-hybris1").size());
         assertEquals(1, catalog.resolveHacUrls("2.1").size());
-        assertEquals(1, catalog.resolveHacUrls("s1q-dev-hybris1").size());
+        assertEquals(1, catalog.resolveHacUrls("3.1").size());
+        assertEquals(1, catalog.resolveHacUrls("3.2").size());
+        // No s1q-dev stand exists (user correction: it is s1q-qa).
+        assertFalse(catalog.contains("s1q-dev-hybris1"));
         // Single Stage nodes remain selectable under their old codes.
         assertEquals("Stage · нода 2", catalog.displayName("1.1"));
         assertEquals("Stage · нода 3", catalog.displayName("1.4"));
         assertEquals("Stage · нода 4", catalog.displayName("1.3"));
-        // Unmapped stands keep their codes as names.
-        assertEquals("3.1", catalog.displayName("3.1"));
     }
 
     @Test

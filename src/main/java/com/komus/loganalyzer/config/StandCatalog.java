@@ -86,15 +86,13 @@ public final class StandCatalog {
         list.add(Stand.single("f1o-s-hybris1", "Stage2", "https://f1o-s-hybris1.komus.net:9002"));
         list.add(Stand.single("m2h-qa-hybris1", "VIP", "https://m2h-qa-hybris1.komus.net:9002"));
         list.add(Stand.single("m2h-qa-hybris2", "VIP · нода 2", "https://m2h-qa-hybris2.komus.net:9002"));
-        list.add(Stand.single("s1q-dev-hybris1", "Корзина и чекаут", "https://s1q-dev-hybris1.komus.net:9002"));
         list.add(Stand.single("2.1", "777", "https://l5j-qa-hybris1.komus.net:9002"));
+        list.add(Stand.single("3.1", "Корзина и чекаут", "https://s1q-qa-hybris1.komus.net:9002"));
+        list.add(Stand.single("3.2", "Корзина и чекаут · нода 2", "https://s1q-qa-hybris2.komus.net:9002"));
         // Single Stage nodes stay selectable on their own (old codes kept).
         list.add(Stand.single("1.1", "Stage · нода 2", "https://u5w-s-hybris2.komus.net:9002"));
         list.add(Stand.single("1.4", "Stage · нода 3", "https://u5w-s-hybris3.komus.net:9002"));
         list.add(Stand.single("1.3", "Stage · нода 4", "https://u5w-s-hybris4.komus.net:9002"));
-        // Not assigned to a team by the user — codes kept as-is.
-        list.add(Stand.single("3.1", "3.1", "https://s1q-qa-hybris1.komus.net:9002"));
-        list.add(Stand.single("3.2", "3.2", "https://s1q-qa-hybris2.komus.net:9002"));
         return new StandCatalog(list);
     }
 

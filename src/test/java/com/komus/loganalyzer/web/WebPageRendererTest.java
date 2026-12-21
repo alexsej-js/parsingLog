@@ -66,7 +66,9 @@ class WebPageRendererTest {
         assertTrue(html.contains("VIP · нода 2 — https://m2h-qa-hybris2.komus.net:9002"));
         assertTrue(html.contains("Stage — https://u5w-s-hybris1.komus.net:9002 · нод: 4 (склейка)"));
         assertTrue(html.contains("777 — https://l5j-qa-hybris1.komus.net:9002"));
-        assertTrue(html.contains("Корзина и чекаут — https://s1q-dev-hybris1.komus.net:9002"));
+        assertTrue(html.contains("Корзина и чекаут — https://s1q-qa-hybris1.komus.net:9002"));
+        assertTrue(html.contains("Корзина и чекаут · нода 2 — https://s1q-qa-hybris2.komus.net:9002"));
+        assertFalse(html.contains("s1q-dev"));
     }
 
     @Test

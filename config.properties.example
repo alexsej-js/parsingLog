@@ -29,7 +29,6 @@ stand.3.2=https://s1q-qa-hybris2.komus.net:9002
 stand.m2h-qa-hybris1=https://m2h-qa-hybris1.komus.net:9002
 stand.m2h-qa-hybris2=https://m2h-qa-hybris2.komus.net:9002
 stand.f1o-s-hybris1=https://f1o-s-hybris1.komus.net:9002
-stand.s1q-dev-hybris1=https://s1q-dev-hybris1.komus.net:9002
 
 tail.lines=5000
 log.date=

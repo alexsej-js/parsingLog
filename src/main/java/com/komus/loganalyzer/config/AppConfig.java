@@ -366,13 +366,12 @@ public final class AppConfig {
         System.out.println("  f1o-s-hybris1 (Stage2) → https://f1o-s-hybris1.komus.net:9002");
         System.out.println("  m2h-qa-hybris1 (VIP) → https://m2h-qa-hybris1.komus.net:9002");
         System.out.println("  m2h-qa-hybris2 (VIP · нода 2) → https://m2h-qa-hybris2.komus.net:9002");
-        System.out.println("  s1q-dev-hybris1 (Корзина и чекаут) → https://s1q-dev-hybris1.komus.net:9002");
         System.out.println("  2.1 (777) → https://l5j-qa-hybris1.komus.net:9002");
+        System.out.println("  3.1 (Корзина и чекаут) → https://s1q-qa-hybris1.komus.net:9002");
+        System.out.println("  3.2 (Корзина и чекаут · нода 2) → https://s1q-qa-hybris2.komus.net:9002");
         System.out.println("  1.1 (Stage · нода 2) → https://u5w-s-hybris2.komus.net:9002");
         System.out.println("  1.4 (Stage · нода 3) → https://u5w-s-hybris3.komus.net:9002");
         System.out.println("  1.3 (Stage · нода 4) → https://u5w-s-hybris4.komus.net:9002");
-        System.out.println("  3.1 → https://s1q-qa-hybris1.komus.net:9002");
-        System.out.println("  3.2 → https://s1q-qa-hybris2.komus.net:9002");
         System.out.println();
         System.out.println("Env: STAND_CODE, HAC_URL, HAC_USERNAME, HAC_PASSWORD, LOG_DATE, TAIL_LINES, HTTP_INSECURE_SSL");
     }
