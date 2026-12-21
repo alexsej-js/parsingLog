@@ -164,14 +164,19 @@ public final class WebPageRenderer {
         h.append("<fieldset><legend><span class=\"step\" aria-hidden=\"true\">1</span>Стенд</legend>")
                 .append("<label for=\"stand\">Стенд со стендовым логом</label>")
                 .append("<select id=\"stand\" name=\"stand\" required aria-describedby=\"standHint\">");
-        for (Map.Entry<String, String> e : catalog.asMap().entrySet()) {
-            h.append("<option value=\"").append(esc(e.getKey())).append('"');
-            if (e.getKey().equals(form.stand)) {
+        for (StandCatalog.Stand stand : catalog.stands()) {
+            h.append("<option value=\"").append(esc(stand.getCode())).append('"');
+            if (stand.getCode().equals(form.stand)) {
                 h.append(" selected");
             }
-            h.append('>').append(esc(e.getKey())).append(" — ").append(esc(e.getValue())).append("</option>");
+            h.append('>').append(esc(stand.getDisplayName())).append(" — ").append(esc(stand.getBaseUrl()));
+            if (stand.isMultiNode()) {
+                h.append(" · нод: ").append(stand.getNodeBaseUrls().size()).append(" (склейка)");
+            }
+            h.append("</option>");
         }
-        h.append("</select><p class=\"hint\" id=\"standHint\">Лог будет запрошен через HAC именно этого стенда.</p></fieldset>");
+        h.append("</select><p class=\"hint\" id=\"standHint\">Лог будет запрошен через HAC именно этого стенда. "
+                + "Для Stage лог склеивается со всех нод стенда.</p></fieldset>");
 
         // 3. Parameters
         h.append("<fieldset><legend><span class=\"step\" aria-hidden=\"true\">2</span>Параметры лога</legend>")
@@ -220,7 +225,7 @@ public final class WebPageRenderer {
                 + "})();</script>");
 
         if (result != null) {
-            appendResult(h, result, null);
+            appendResult(h, result, catalog.displayName(result.getStandCode()));
             appendPimSection(h, result);
         }
         appendOmsSection(h, omsLookup);
@@ -301,6 +306,10 @@ public final class WebPageRenderer {
         }
         h.append("<details class=\"accordion card\"><summary class=\"accordion-head\" id=\"pimTitle\">Логи PIM ")
                 .append("<span class=\"badge\">").append(esc(pimBadge)).append("</span></summary>");
+        if (!r.getPimNodeLabel().isEmpty()) {
+            h.append("<p class=\"meta\">PIM взят с ноды: ").append(esc(r.getPimNodeLabel()))
+                    .append(" (только первая нода стенда).</p>");
+        }
         if (!r.getPimError().isEmpty()) {
             String pimError = r.getPimError();
             if (pimError.contains("outputText is empty")) {
@@ -517,14 +526,33 @@ public final class WebPageRenderer {
         h.append("</details></td></tr>");
     }
 
-    private static void appendResult(StringBuilder h, LogAnalysisResult r, String username) {
+    private static void appendResult(StringBuilder h, LogAnalysisResult r, String standDisplayName) {
         String when = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault())
                 .format(Instant.ofEpochMilli(r.getRunAtMillis()));
+        String standName = standDisplayName == null || standDisplayName.isEmpty()
+                ? r.getStandCode() : standDisplayName;
         h.append("<section class=\"card\" aria-labelledby=\"resultTitle\"><h2 id=\"resultTitle\">Результат</h2>");
-        h.append("<p class=\"meta\">Стенд: <strong>").append(esc(r.getStandCode())).append("</strong> (")
+        h.append("<p class=\"meta\">Стенд: <strong>").append(esc(standName)).append("</strong> (")
                 .append(esc(r.getHacUrl())).append(") · Дата лога: <strong>").append(esc(r.getLogDate()))
                 .append("</strong> · tail: <strong>").append(r.getTailLines())
                 .append("</strong> · Запуск: <strong>").append(esc(when)).append("</strong></p>");
+        if (r.isMultiNode()) {
+            h.append("<p class=\"meta\">Ноды стенда: ");
+            boolean first = true;
+            for (LogAnalysisResult.NodeInfo node : r.getNodeResults()) {
+                if (!first) {
+                    h.append(" · ");
+                }
+                first = false;
+                h.append(esc(node.getLabel())).append(" — ");
+                if (node.isOk()) {
+                    h.append("получено строк: ").append(node.getLines());
+                } else {
+                    h.append("<strong>недоступна</strong> (").append(esc(node.getError())).append(')');
+                }
+            }
+            h.append("</p>");
+        }
 
         int criticalGroups = 0;
         for (ErrorGroup g : r.getErrorGroups()) {

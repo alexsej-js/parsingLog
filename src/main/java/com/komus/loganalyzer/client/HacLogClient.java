@@ -136,19 +136,29 @@ public final class HacLogClient {
      * Returns raw log text from HAC {@code outputText}.
      */
     public String fetchConsoleLog() throws IOException {
-        return executeScript(buildConsoleScript(config.getTailLines(), config.getLogDate()));
+        return fetchConsoleLog(config.getHacUrl());
+    }
+
+    /** Console log from a specific node HAC URL (same tail/date/credentials). */
+    public String fetchConsoleLog(String hacUrl) throws IOException {
+        return executeScript(buildConsoleScript(config.getTailLines(), config.getLogDate()), hacUrl);
     }
 
     /** Returns raw PIM log text (tail 1000) for the same configured date. */
     public String fetchPimLog() throws IOException {
-        return executeScript(buildPimScript(config.getLogDate()));
+        return fetchPimLog(config.getHacUrl());
     }
 
-    private String executeScript(String script) throws IOException {
+    /** PIM log from a specific node HAC URL (same date/credentials). */
+    public String fetchPimLog(String hacUrl) throws IOException {
+        return executeScript(buildPimScript(config.getLogDate()), hacUrl);
+    }
+
+    private String executeScript(String script, String hacUrl) throws IOException {
         String body = "script=" + urlEncode(script) + "&scriptType=groovy&commit=false";
 
         Request request = new Request.Builder()
-                .url(config.getHacUrl())
+                .url(hacUrl)
                 .post(RequestBody.create(body, FORM))
                 .addHeader("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
                 .addHeader("Accept", "application/json")

@@ -11,6 +11,33 @@ import java.util.Set;
 /** Immutable outcome of one log analysis run (screen data + report text). */
 public final class LogAnalysisResult {
 
+    /** Per-node fetch outcome for multi-node stands (Stage); empty for single-node. */
+    public static final class NodeInfo {
+        private final int index;
+        private final String label;
+        private final boolean ok;
+        private final int lines;
+        private final String error;
+
+        public NodeInfo(int index, String label, boolean ok, int lines, String error) {
+            this.index = index;
+            this.label = label == null ? "" : label;
+            this.ok = ok;
+            this.lines = lines;
+            this.error = error == null ? "" : error;
+        }
+
+        /** 1-based node number. */
+        public int getIndex() { return index; }
+        /** Human label, e.g. "нода 2 · https://u5w-s-hybris2.komus.net:9002". */
+        public String getLabel() { return label; }
+        public boolean isOk() { return ok; }
+        /** Parsed log lines contributed by this node (0 when failed). */
+        public int getLines() { return lines; }
+        /** Human fetch error for failed nodes, "" when ok. */
+        public String getError() { return error; }
+    }
+
     private final String standCode;
     private final String hacUrl;
     private final String logDate;
@@ -23,6 +50,8 @@ public final class LogAnalysisResult {
     private final String rawLogText;
     private final String pimLogText;
     private final String pimError;
+    private final List<NodeInfo> nodeResults;
+    private final String pimNodeLabel;
     private final long runAtMillis;
 
     public LogAnalysisResult(String standCode, String hacUrl, String logDate, int tailLines,
@@ -55,10 +84,13 @@ public final class LogAnalysisResult {
         this.rawLogText = rawLogText == null ? "" : rawLogText;
         this.pimLogText = "";
         this.pimError = "";
+        this.nodeResults = Collections.emptyList();
+        this.pimNodeLabel = "";
         this.runAtMillis = runAtMillis;
     }
 
-    private LogAnalysisResult(LogAnalysisResult base, String pimLogText, String pimError) {
+    private LogAnalysisResult(LogAnalysisResult base, String pimLogText, String pimError,
+                              List<NodeInfo> nodeResults, String pimNodeLabel) {
         this.standCode = base.standCode;
         this.hacUrl = base.hacUrl;
         this.logDate = base.logDate;
@@ -71,12 +103,26 @@ public final class LogAnalysisResult {
         this.rawLogText = base.rawLogText;
         this.pimLogText = pimLogText == null ? "" : pimLogText;
         this.pimError = pimError == null ? "" : pimError;
+        this.nodeResults = nodeResults == null
+                ? Collections.<NodeInfo>emptyList()
+                : Collections.unmodifiableList(new java.util.ArrayList<NodeInfo>(nodeResults));
+        this.pimNodeLabel = pimNodeLabel == null ? "" : pimNodeLabel;
         this.runAtMillis = base.runAtMillis;
     }
 
     /** Copy carrying the PIM fetch outcome (text or human error text). */
     public LogAnalysisResult withPim(String pimText, String pimErrorText) {
-        return new LogAnalysisResult(this, pimText, pimErrorText);
+        return new LogAnalysisResult(this, pimText, pimErrorText, nodeResults, pimNodeLabel);
+    }
+
+    /** Copy carrying per-node outcomes of a multi-node fetch. */
+    public LogAnalysisResult withNodes(List<NodeInfo> nodes) {
+        return new LogAnalysisResult(this, pimLogText, pimError, nodes, pimNodeLabel);
+    }
+
+    /** Copy marking which node the PIM log was taken from (multi-node stands). */
+    public LogAnalysisResult withPimNode(String nodeLabel) {
+        return new LogAnalysisResult(this, pimLogText, pimError, nodeResults, nodeLabel);
     }
 
     public String getStandCode() { return standCode; }
@@ -96,6 +142,11 @@ public final class LogAnalysisResult {
     /** PIM fetch failure text, empty when PIM was fetched (or not requested). */
     public String getPimError() { return pimError; }
     public boolean hasPimLog() { return !pimLogText.isEmpty(); }
+    /** Per-node fetch outcomes; empty for single-node stands. */
+    public List<NodeInfo> getNodeResults() { return nodeResults; }
+    /** Label of the node PIM was fetched from on multi-node stands, "" otherwise. */
+    public String getPimNodeLabel() { return pimNodeLabel; }
+    public boolean isMultiNode() { return nodeResults.size() > 1; }
     public long getRunAtMillis() { return runAtMillis; }
 
     public int getUniqueOrderCartIdCount() {
