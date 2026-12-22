@@ -90,6 +90,10 @@ class WebPageRendererTest {
         assertTrue(html.contains("<option value=\"m2h-qa-hybris2\""));
         assertTrue(html.contains("VIP · нода 2 — https://m2h-qa-hybris2.komus.net:9002"));
         assertTrue(html.contains("Stage — https://u5w-s-hybris1.komus.net:9002 · нод: 4 (склейка)"));
+        assertTrue(html.contains("Stage2 — https://f1o-s-hybris1.komus.net:9002 · нод: 4 (склейка)"));
+        assertTrue(html.contains("Stage2 · нода 2 — https://f1o-s-hybris2.komus.net:9002"));
+        assertTrue(html.contains("Stage2 · нода 3 — https://f1o-s-hybris3.komus.net:9002"));
+        assertTrue(html.contains("Stage2 · нода 4 — https://f1o-s-hybris4.komus.net:9002"));
         assertTrue(html.contains("777 — https://l5j-qa-hybris1.komus.net:9002"));
         assertTrue(html.contains("Корзина и чекаут — https://s1q-qa-hybris1.komus.net:9002"));
         assertTrue(html.contains("Корзина и чекаут · нода 2 — https://s1q-qa-hybris2.komus.net:9002"));
