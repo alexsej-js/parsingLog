@@ -34,7 +34,7 @@ class StandCatalogTest {
                 catalog.resolveHacUrl("m2h-qa-hybris2"));
         assertTrue(catalog.contains("m2h-qa-hybris1"));
         assertTrue(catalog.contains("m2h-qa-hybris2"));
-        assertEquals(14, catalog.asMap().size());
+        assertEquals(17, catalog.asMap().size());
     }
 
     @Test
@@ -68,7 +68,18 @@ class StandCatalogTest {
         assertEquals(1, catalog.resolveHacUrls("f9n-qa-hybris1").size());
         assertEquals(1, catalog.resolveHacUrls("f9n-dev-hybris2").size());
         assertEquals("777", catalog.displayName("2.1"));
-        assertEquals(1, catalog.resolveHacUrls("f1o-s-hybris1").size());
+        assertEquals(java.util.Arrays.asList(
+                "https://f1o-s-hybris1.komus.net:9002/hac/console/scripting/execute",
+                "https://f1o-s-hybris2.komus.net:9002/hac/console/scripting/execute",
+                "https://f1o-s-hybris3.komus.net:9002/hac/console/scripting/execute",
+                "https://f1o-s-hybris4.komus.net:9002/hac/console/scripting/execute"),
+                catalog.resolveHacUrls("f1o-s-hybris1"));
+        assertEquals("Stage2 · нода 2", catalog.displayName("f1o-s-hybris2"));
+        assertEquals("Stage2 · нода 3", catalog.displayName("f1o-s-hybris3"));
+        assertEquals("Stage2 · нода 4", catalog.displayName("f1o-s-hybris4"));
+        assertEquals(1, catalog.resolveHacUrls("f1o-s-hybris2").size());
+        assertEquals(1, catalog.resolveHacUrls("f1o-s-hybris3").size());
+        assertEquals(1, catalog.resolveHacUrls("f1o-s-hybris4").size());
         assertEquals(1, catalog.resolveHacUrls("2.1").size());
         assertEquals(1, catalog.resolveHacUrls("3.1").size());
         assertEquals(1, catalog.resolveHacUrls("3.2").size());

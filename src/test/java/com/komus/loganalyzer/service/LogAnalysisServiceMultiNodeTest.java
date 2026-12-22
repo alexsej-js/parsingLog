@@ -89,7 +89,11 @@ class LogAnalysisServiceMultiNodeTest {
     }
 
     private List<StubNode> fourNodes() throws IOException {
-        for (int i = 0; i < 4; i++) {
+        return nodes(4);
+    }
+
+    private List<StubNode> nodes(int count) throws IOException {
+        for (int i = 0; i < count; i++) {
             nodes.add(new StubNode());
         }
         return nodes;
@@ -187,6 +191,33 @@ class LogAnalysisServiceMultiNodeTest {
         assertTrue(e.getMessage().contains("Все ноды стенда недоступны"), e.getMessage());
         assertTrue(e.getMessage().contains("нода 1"), e.getMessage());
         assertTrue(e.getMessage().contains("нода 4"), e.getMessage());
+    }
+
+    @Test
+    void fourNodeStage2ShapeGluesWithPartialFailure() throws Exception {
+        // Stage2 shape: 4 nodes, second one down.
+        nodes(4);
+        nodes.get(0).consoleText = "ERROR | svc | t | 2026-12-17 10:00:01.000 | Boom one";
+        nodes.get(1).fail = true;
+        nodes.get(2).consoleText = "ERROR | svc | t | 2026-12-17 10:02:01.000 | Boom one";
+        nodes.get(3).consoleText = "INFO | svc | t | 2026-12-17 10:03:01.000 | all quiet";
+        nodes.get(0).pimText = "pim text";
+
+        LogAnalysisResult r = new LogAnalysisService().run(config(), true, true);
+        assertEquals(4, r.getNodeResults().size());
+        assertTrue(r.getNodeResults().get(0).isOk());
+        assertFalse(r.getNodeResults().get(1).isOk());
+        assertTrue(r.getNodeResults().get(2).isOk());
+        assertTrue(r.getNodeResults().get(3).isOk());
+        assertEquals(2, r.getErrorOccurrences());
+        assertEquals(1, r.getErrorGroups().size());
+        assertEquals(2, r.getErrorGroups().get(0).getCount()); // merged across nodes 1 and 3
+        String raw = r.getRawLogText();
+        assertTrue(raw.indexOf("===== нода 1") < raw.indexOf("===== нода 3"), raw);
+        assertTrue(raw.indexOf("===== нода 3") < raw.indexOf("===== нода 4"), raw);
+        assertFalse(raw.contains("===== нода 2")); // failed node contributes no section
+        assertEquals(1, nodes.get(0).pimHits.get());
+        assertEquals(0, nodes.get(2).pimHits.get());
     }
 
     @Test

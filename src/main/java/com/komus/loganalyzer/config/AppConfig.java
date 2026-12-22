@@ -363,7 +363,10 @@ public final class AppConfig {
         System.out.println();
         System.out.println("Default stands:");
         System.out.println("  1.0 (Stage, 4 ноды) → https://u5w-s-hybris1..4.komus.net:9002");
-        System.out.println("  f1o-s-hybris1 (Stage2) → https://f1o-s-hybris1.komus.net:9002");
+        System.out.println("  f1o-s-hybris1 (Stage2, 4 ноды) → https://f1o-s-hybris1..4.komus.net:9002");
+        System.out.println("  f1o-s-hybris2 (Stage2 · нода 2) → https://f1o-s-hybris2.komus.net:9002");
+        System.out.println("  f1o-s-hybris3 (Stage2 · нода 3) → https://f1o-s-hybris3.komus.net:9002");
+        System.out.println("  f1o-s-hybris4 (Stage2 · нода 4) → https://f1o-s-hybris4.komus.net:9002");
         System.out.println("  m2h-qa-hybris1 (VIP) → https://m2h-qa-hybris1.komus.net:9002");
         System.out.println("  m2h-qa-hybris2 (VIP · нода 2) → https://m2h-qa-hybris2.komus.net:9002");
         System.out.println("  2.1 (777) → https://l5j-qa-hybris1.komus.net:9002");
