@@ -62,6 +62,47 @@ class LogParserTest {
     }
 
     @Test
+    void ansiColoredErrorParsesLikePlain() {
+        String esc = "\u001B";
+        String line = "INFO   | jvm 1    | main    | 2026/12/21 22:41:36.654 | " + esc + "[1;31mERROR "
+                + "[hybrisHTTP64] [10.224.32.205] [DefaultWidgetInstanceManager] Error during send output";
+        LogEntry e = parser.parse(line).get(0);
+        assertTrue(e.isParsed());
+        assertEquals("ERROR", e.getLevel());
+        assertEquals("DefaultWidgetInstanceManager", e.getLogger());
+        assertEquals("Error during send output", e.getMessage());
+        assertFalse(e.getMessage().contains(esc));
+        assertFalse(e.getMessage().contains("[1;31m"));
+    }
+
+    @Test
+    void ansiResetErrorParsesLikePlain() {
+        String esc = "\u001B";
+        String line = "INFO   | jvm 1    | main    | 2026/12/21 22:42:01.100 | " + esc + "[mERROR "
+                + "[hybrisHTTP45] [10.224.32.205] [DefaultKomusOrderApprovalService] "
+                + "Unable to receive the order because the approval process was not found";
+        LogEntry e = parser.parse(line).get(0);
+        assertTrue(e.isParsed());
+        assertEquals("ERROR", e.getLevel());
+        assertEquals("DefaultKomusOrderApprovalService", e.getLogger());
+        assertTrue(e.getMessage().startsWith("Unable to receive the order"));
+        assertFalse(e.getMessage().contains(esc));
+    }
+
+    @Test
+    void ansiColoredErrorsGetHighCriticality() {
+        String esc = "\u001B";
+        String line = "INFO   | jvm 1    | main    | 2026/12/21 22:41:36.654 | " + esc + "[1;31mERROR "
+                + "[hybrisHTTP64] [10.224.32.205] [DefaultWidgetInstanceManager] Error during send output";
+        com.komus.loganalyzer.filter.ErrorFilter filter =
+                new com.komus.loganalyzer.filter.ErrorFilter();
+        java.util.List<com.komus.loganalyzer.model.ErrorGroup> groups =
+                filter.groupIncidents(filter.findIncidents(parser.parse(line)));
+        assertEquals(1, groups.size());
+        assertEquals(com.komus.loganalyzer.model.Criticality.HIGH, groups.get(0).getCriticality());
+    }
+
+    @Test
     void wrapperContinuationKeepsWrapperTimestamp() {
         String line = "INFO   | jvm 1    | main    | 2026/12/17 08:30:11.929 | "
                 + "de.hybris.platform.solrfacetsearch.indexer.exceptions.IndexerException: boom";
