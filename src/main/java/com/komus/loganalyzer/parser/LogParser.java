@@ -36,6 +36,14 @@ public final class LogParser {
 
     private static final Pattern IPV4 = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
 
+    /** ANSI CSI escape sequences (e.g. ESC[1;31m / ESC[m) some stands wrap log levels in. */
+    private static final Pattern ANSI_CSI = Pattern.compile("\u001B\\[[0-9;?]*[ -/]*[@-~]");
+
+    /** Removes ANSI CSI sequences so coloured levels parse like plain ones. */
+    static String stripAnsi(String text) {
+        return text == null ? "" : ANSI_CSI.matcher(text).replaceAll("");
+    }
+
     public List<LogEntry> parse(String logText) {
         if (logText == null || logText.isEmpty()) {
             return Collections.emptyList();
@@ -49,7 +57,7 @@ public final class LogParser {
             if (line == null) {
                 continue;
             }
-            String trimmed = line.trim();
+            String trimmed = stripAnsi(line.trim());
             if (trimmed.isEmpty()) {
                 continue;
             }
