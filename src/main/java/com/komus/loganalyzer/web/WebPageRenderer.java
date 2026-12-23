@@ -93,6 +93,11 @@ public final class WebPageRenderer {
             + "summary.accordion-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
             + ".oc-group{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:8px 0}.oc-head{margin-bottom:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.oc-codes{color:#7a3b00;font-weight:600;margin:2px 0}"
             + ".copy-btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;border-radius:6px;padding:3px 7px;cursor:pointer;color:var(--accent)}"
+            + ".egroup{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fff}"
+            + ".egroup-head{display:flex;gap:8px;align-items:flex-start}"
+            + ".egroup-line{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86rem;white-space:pre-wrap;word-break:break-word}"
+            + ".egroup-meta{font-size:.9rem;margin-top:4px;white-space:pre-wrap;word-break:break-word}"
+            + "details.egroup-more{margin-top:8px}details.egroup-more>summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.9rem}"
             + ".copy-btn:hover{background:var(--accent-soft)}.copy-btn .copy-tip{display:none;font-size:.78rem;font-weight:700;color:#185c2e}"
             + ".copy-btn.copied{border-color:#185c2e;color:#185c2e}.copy-btn.copied .copy-tip{display:inline}"
             + ".pim-scroll{overflow:auto;max-height:560px;border:1px solid var(--border);border-radius:8px;margin:10px 0}"
@@ -207,13 +212,22 @@ public final class WebPageRenderer {
                 + "function fallback(text,btn){var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');"
                 + "ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();"
                 + "try{document.execCommand('copy');done(btn);}catch(e){}document.body.removeChild(ta);}"
+                + "function copyText(text,btn){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(btn);},function(){fallback(text,btn);});}"
+                + "else{fallback(text,btn);}}"
                 + "window.copyGroupContent=function(btn){var g=btn.closest('.oc-group');if(!g){return;}"
                 + "var head=g.querySelector('.oc-head'),pre=g.querySelector('pre'),text='';"
                 + "if(head){text+=head.textContent.replace(/\\s+/g,' ').trim()+'\\n';}"
                 + "g.querySelectorAll('.oc-codes').forEach(function(e){text+=e.textContent.trim()+'\\n';});"
                 + "if(pre){text+=pre.textContent;}"
-                + "if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(btn);},function(){fallback(text,btn);});}"
-                + "else{fallback(text,btn);}};"
+                + "copyText(text,btn);};" 
+                + "window.copyErrorGroup=function(btn){var g=btn.closest('.egroup');if(!g){return;}"
+                + "var badge=g.querySelector('.badge'),cnt=g.querySelector('.egroup-count'),full=g.querySelector('.egroup-full'),text='';"
+                + "if(badge){text+=badge.textContent.trim()+' ';}"
+                + "if(cnt){text+=cnt.textContent.trim()+' ';}"
+                + "if(full){text+=full.textContent.trim();}"
+                + "else{var line=g.querySelector('.egroup-line'),meta=g.querySelector('.egroup-meta');"
+                + "if(line){text+=line.textContent.trim();}if(meta){text+='\\n'+meta.textContent.trim();}}"
+                + "copyText(text,btn);};" 
                 + "})();</script>");
 
         if (result != null) {
@@ -518,6 +532,66 @@ public final class WebPageRenderer {
         h.append("</details></td></tr>");
     }
 
+    private static void appendErrorGroup(StringBuilder h, ErrorGroup g) {
+        LogEntry e = g.getRepresentative();
+        h.append("<div class=\"egroup\"><div class=\"egroup-head\">");
+        if (g.getCriticality() == com.komus.loganalyzer.model.Criticality.CRITICAL) {
+            h.append("<span class=\"badge badge-critical\">КРИТИЧНО</span> ");
+        } else if (g.getCriticality() == com.komus.loganalyzer.model.Criticality.HIGH) {
+            h.append("<span class=\"badge badge-high\">ВАЖНО</span> ");
+        }
+        if (g.getCount() > 1) {
+            h.append("<span class=\"egroup-count\">(x").append(g.getCount()).append(")</span> ");
+        }
+        h.append("<span class=\"egroup-line\">").append(esc(e.getTimestamp())).append(" | ")
+                .append(esc(e.getLevel())).append(" | ").append(esc(e.getLogger())).append(" | ")
+                .append(esc(e.getMessage())).append("</span>");
+        h.append("<button type=\"button\" class=\"copy-btn\" onclick=\"copyErrorGroup(this)\" ")
+                .append("title=\"Копировать группу ошибок\" aria-label=\"Копировать группу ошибок\">")
+                .append("<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\">")
+                .append("<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15V5a2 2 0 0 1 2-2h10\"/></svg>")
+                .append("<span class=\"copy-tip\" aria-hidden=\"true\">Скопировано</span></button>");
+        h.append("</div>");
+        StringBuilder meta = new StringBuilder();
+        if (!g.getExplanation().isEmpty()) {
+            meta.append("Что произошло: ").append(esc(g.getExplanation())).append('\n');
+        }
+        for (com.komus.loganalyzer.reference.ErrorCodeMatch match : g.getCodeMatches()) {
+            meta.append(esc(match.format())).append('\n');
+        }
+        if (!g.getRootCause().isEmpty()) {
+            meta.append("Первопричина: ").append(esc(g.getRootCause())).append('\n');
+        }
+        if (meta.length() > 0) {
+            h.append("<div class=\"egroup-meta\">").append(meta.toString().trim()).append("</div>");
+        }
+        if (g.hasMoreDetail()) {
+            h.append("<details class=\"egroup-more\"><summary>Показать полностью</summary>")
+                    .append("<pre class=\"egroup-full\" tabindex=\"0\">");
+            h.append(esc(e.getTimestamp())).append(" | ").append(esc(e.getLevel()))
+                    .append(" | ").append(esc(e.getLogger())).append(" | ")
+                    .append(esc(e.getMessage())).append('\n');
+            if (!g.getFullExplanation().isEmpty()) {
+                h.append("Что произошло: ").append(esc(g.getFullExplanation())).append('\n');
+            }
+            for (com.komus.loganalyzer.reference.ErrorCodeMatch match : g.getCodeMatches()) {
+                h.append(esc(match.format())).append('\n');
+            }
+            if (!g.getRootCause().isEmpty()) {
+                h.append("Первопричина: ").append(esc(g.getRootCause())).append('\n');
+            }
+            if (!g.getContextLines().isEmpty()) {
+                h.append("Первое вхождение, все строки (").append(g.getContextLines().size())
+                        .append("):\n");
+                for (String line : g.getContextLines()) {
+                    h.append(esc(line)).append('\n');
+                }
+            }
+            h.append("</pre></details>");
+        }
+        h.append("</div>");
+    }
+
     private static void appendResult(StringBuilder h, LogAnalysisResult r, String standDisplayName) {
         String when = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault())
                 .format(Instant.ofEpochMilli(r.getRunAtMillis()));
@@ -580,33 +654,10 @@ public final class WebPageRenderer {
         if (r.getErrorGroups().isEmpty()) {
             h.append("<p class=\"empty\">Ошибок не найдено.</p>");
         } else {
-            h.append("<pre tabindex=\"0\" aria-label=\"Превью групп ошибок\">");
             int n = Math.min(PREVIEW_LIMIT, r.getErrorGroups().size());
             for (int i = 0; i < n; i++) {
-                ErrorGroup g = r.getErrorGroups().get(i);
-                LogEntry e = g.getRepresentative();
-                if (g.getCriticality() == com.komus.loganalyzer.model.Criticality.CRITICAL) {
-                    h.append("<span class=\"badge badge-critical\">КРИТИЧНО</span> ");
-                } else if (g.getCriticality() == com.komus.loganalyzer.model.Criticality.HIGH) {
-                    h.append("<span class=\"badge badge-high\">ВАЖНО</span> ");
-                }
-                if (g.getCount() > 1) {
-                    h.append("(x").append(g.getCount()).append(") ");
-                }
-                h.append(esc(e.getTimestamp())).append(" | ").append(esc(e.getLevel()))
-                        .append(" | ").append(esc(e.getLogger())).append(" | ")
-                        .append(esc(e.getMessage())).append('\n');
-                if (!g.getExplanation().isEmpty()) {
-                    h.append("    Что произошло: ").append(esc(g.getExplanation())).append('\n');
-                }
-                for (com.komus.loganalyzer.reference.ErrorCodeMatch match : g.getCodeMatches()) {
-                    h.append("    ").append(esc(match.format())).append('\n');
-                }
-                if (!g.getRootCause().isEmpty()) {
-                    h.append("    Первопричина: ").append(esc(g.getRootCause())).append('\n');
-                }
+                appendErrorGroup(h, r.getErrorGroups().get(i));
             }
-            h.append("</pre>");
             if (r.getErrorGroups().size() > PREVIEW_LIMIT) {
                 h.append("<p class=\"hint\">Показаны первые ").append(PREVIEW_LIMIT)
                         .append(" групп из ").append(r.getErrorGroups().size())

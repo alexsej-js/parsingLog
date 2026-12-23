@@ -239,7 +239,8 @@ public final class ErrorFilter {
             result.add(new ErrorGroup(rep.getHead(), count,
                     rep.getRootCause(), rep.getContextLines(),
                     CriticalityClassifier.classify(rep.getHead(), rep.getRootCause(), count, codes),
-                    IncidentExplainer.explain(rep), codeMatches));
+                    IncidentExplainer.explain(rep), codeMatches,
+                    IncidentExplainer.explainFull(rep)));
         }
         // Critical first; the sort is stable, so newest-first order holds inside a level.
         result.sort(new Comparator<ErrorGroup>() {

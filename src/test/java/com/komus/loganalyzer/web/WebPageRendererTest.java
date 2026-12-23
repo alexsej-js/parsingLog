@@ -157,6 +157,38 @@ class WebPageRendererTest {
     }
 
     @Test
+    void errorGroupExpandsToFullTextAndHasCopyButton() {
+        String tail = "abcdefghij".repeat(30); // >170 chars of letters — explainer fallback truncates it
+        String log = String.join("\n",
+                "ERROR | svc | t | 2026-08-04 12:00:01.123 | java.lang.IllegalStateException: Failed Authentication " + tail,
+                "\tat com.example.Foo.bar(Foo.java:42)",
+                "Caused by: java.lang.IllegalStateException: root " + tail);
+        AppConfig config = AppConfig.builder()
+                .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")
+                .username("alice").password("pw").tailLines(100).logDate("20260804").build();
+        LogAnalysisResult result = new LogAnalysisService().analyze(log, config, true, true);
+        assertFalse(result.getErrorGroups().isEmpty());
+        com.komus.loganalyzer.model.ErrorGroup g = result.getErrorGroups().get(0);
+        assertTrue(g.getExplanation().endsWith("…"), g.getExplanation()); // collapsed stays truncated
+        assertTrue(g.getFullExplanation().length() > g.getExplanation().length());
+        assertFalse(g.getFullExplanation().endsWith("…"));
+
+        String html = WebPageRenderer.render(StandCatalog.defaults(), form(), result, "alice", null, null, false);
+        assertTrue(html.contains("class=\"egroup\""));
+        assertTrue(html.contains("onclick=\"copyErrorGroup(this)\""));
+        assertTrue(html.contains("aria-label=\"Копировать группу ошибок\""));
+        assertTrue(html.contains("<summary>Показать полностью</summary>"));
+        assertTrue(html.contains("class=\"egroup-full\""));
+        assertTrue(html.contains("Первое вхождение, все строки"));
+        assertTrue(html.contains("at com.example.Foo.bar(Foo.java:42)"));
+        // Full (untruncated) text is inside the expandable block.
+        int full = html.indexOf("egroup-full");
+        assertTrue(html.substring(full).contains(tail));
+        // Shortened explanation still shown collapsed.
+        assertTrue(html.contains("Что произошло:"));
+    }
+
+    @Test
     void rawLogButtonOnlyWhenRawLogExists() {
         AppConfig config = AppConfig.builder()
                 .standCode("1.0").hacUrl("https://example/hac/console/scripting/execute")

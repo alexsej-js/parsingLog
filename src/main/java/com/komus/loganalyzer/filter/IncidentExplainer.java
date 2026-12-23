@@ -25,6 +25,15 @@ public final class IncidentExplainer {
     }
 
     public static String explain(LogIncident incident) {
+        return explain(incident, 170);
+    }
+
+    /** Same explanation without the 170-char fallback shortening (masking kept). */
+    public static String explainFull(LogIncident incident) {
+        return explain(incident, Integer.MAX_VALUE);
+    }
+
+    private static String explain(LogIncident incident, int detailLimit) {
         if (incident == null || incident.getHead() == null) {
             return "";
         }
@@ -79,10 +88,10 @@ public final class IncidentExplainer {
             return "Заказ не принят: не найден процесс согласования (approval process) для действия "
                     + "workflow. Заказ нужно проверить вручную — автоматически он дальше не пойдёт.";
         }
-        return fallback(incident, joined);
+        return fallback(incident, joined, detailLimit);
     }
 
-    private static String fallback(LogIncident incident, String joined) {
+    private static String fallback(LogIncident incident, String joined, int detailLimit) {
         String source = !incident.getRootCause().isEmpty() ? incident.getRootCause() : joined;
         Matcher m = EXCEPTION_CLASS.matcher(source);
         if (m.find()) {
@@ -92,11 +101,11 @@ public final class IncidentExplainer {
             if (detail.startsWith(":")) {
                 detail = detail.substring(1).trim();
             }
-            return mask("Исключение " + simple + (detail.isEmpty() ? "" : ": " + shorten(detail, 170)));
+            return mask("Исключение " + simple + (detail.isEmpty() ? "" : ": " + shorten(detail, detailLimit)));
         }
         String logger = incident.getHead().getLogger();
         return mask("Ошибка" + (logger.isEmpty() ? "" : " в " + logger) + ": "
-                + shorten(incident.getHead().getMessage(), 170));
+                + shorten(incident.getHead().getMessage(), detailLimit));
     }
 
     private static String join(String head, LogIncident incident) {
