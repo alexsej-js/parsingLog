@@ -158,7 +158,12 @@ class WebPageRendererTest {
 
     @Test
     void errorGroupExpandsToFullTextAndHasCopyButton() {
-        String tail = "abcdefghij".repeat(30); // >170 chars of letters — explainer fallback truncates it
+        // >170 chars of letters — explainer fallback truncates it (Java 8: no String.repeat)
+        StringBuilder tailBuilder = new StringBuilder();
+        for (int i = 0; i < 30; i++) {
+            tailBuilder.append("abcdefghij");
+        }
+        String tail = tailBuilder.toString();
         String log = String.join("\n",
                 "ERROR | svc | t | 2026-08-04 12:00:01.123 | java.lang.IllegalStateException: Failed Authentication " + tail,
                 "\tat com.example.Foo.bar(Foo.java:42)",
